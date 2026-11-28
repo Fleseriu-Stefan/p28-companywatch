@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+
+const [base, tools, captures] = process.argv.slice(2);
+assert(base && tools, 'Pass the Caddy URL and browser tools directory.');
+const require = createRequire(resolve(tools, 'package.json'));
+const { chromium } = require('playwright-core');
+const { default: bundled } = require('@sparticuz/chromium');
+const browser = await chromium.launch({ executablePath: await bundled.executablePath(), args: bundled.args });
+const oldId = '00000000-0000-0000-0000-000000000001';
+const newId = '00000000-0000-0000-0000-000000000002';
+const euid = 'ROONRC.J01/1/2020';
+const oldDate = '2026-10-19';
+const newDate = '2026-11-04';
+const source = { url: 'https://example.test/onrc', license: 'CC BY 4.0' };
+const editions = [
+  { version_id: oldId, edition: oldDate, source, counts: { accepted_records: 5 }, current: false },
+  { version_id: newId, edition: newDate, source, counts: { accepted_records: 6 }, current: true },
+];
+const company = {
+  euid, name: 'Compania sintetică S.R.L.', cui: '42', registration: 'J01/1/2020',
+  registration_date: '2020-01-10', legal_form: 'SRL', county: 'Brașov', locality: 'Municipiul Brașov',
+};
+const previous = { ...company, county: 'București', locality: 'Sectorul 6' };
+const resultPath = '/rezultate?q=42';
+const companyPath = '/firma/' + encodeURIComponent(euid);
+
+try {
+  const page = await browser.newPage({ locale: 'ro-RO', reducedMotion: 'reduce' });
+  const errors = [];
+  const requests = [];
+  let state = 'success';
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(new URL(request.url()));
+  });
+  await page.route('**/api/web/v1/**', async route => {
+    const url = new URL(route.request().url());
+    const path = url.pathname.slice('/api/web/v1'.length);
+    const cursor = url.searchParams.get('cursor');
+    const requestedDate = url.searchParams.get('as_of');
+    const row = state === 'long-text' ? {
+      ...company, name: 'Compania sintetică pentru Servicii de Consultanță și Dezvoltare Regională Interjudețeană S.R.L.',
+    } : company;
+    if (state === 'loading' && path !== '/versions' && path !== '/company-filters') {
+      return;
+    }
+    if (state === 'error' && path !== '/versions' && path !== '/company-filters') {
+      await route.fulfill({ status: 503, json: { detail: 'Unavailable' } });
+      return;
+    }
+    const response = {
+      '/versions': { items: state === 'empty' ? [] : editions },
+      '/company-filters': { version_id: newId, legal_forms: ['SRL'], counties: ['Brașov'], localities: ['Municipiul Brașov'] },
+      '/diff/summary': { comparison: state === 'empty' ? null : { previous_version_id: oldId, current_version_id: newId, added: 2, removed: 1, modified: 1 } },
+      '/companies': { version_id: newId, total: cursor ? null : 2, next_cursor: cursor ? null : 'opaque-test-cursor', items: cursor ? [{ ...row, euid: 'ROONRC.J01/2/2020', name: 'A doua firmă sintetică' }] : [row] },
+      [`/versions/${oldId}/diff/${newId}`]: {
+        items: [{ euid, change_type: 'modified', previous, current: row, changed_fields: ['county', 'locality'] }],
+      },
+      [`/companies/${encodeURIComponent(euid)}`]: requestedDate && requestedDate < oldDate
+        ? { status: 'unavailable' }
+        : requestedDate && requestedDate < newDate
+          ? { status: 'present', version_id: oldId, source, valid_from: oldDate, valid_to: newDate, company: previous }
+          : { status: 'present', version_id: newId, source, valid_from: newDate, valid_to: null, company: row },
+    }[path];
+    assert(response, `Unexpected dashboard API request ${path}`);
+    await route.fulfill({ json: response });
+  });
+
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('heading', { name: 'Verifică o firmă înainte să semnezi cu ea.' }).waitFor();
+  await page.getByText('+2', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'API și surse' }).getAttribute('href'), '/docs');
+  assert.equal(await page.getByRole('button', { name: /Contul meu/ }).getAttribute('aria-disabled'), 'true');
+  assert.equal(await page.getByRole('button', { name: /Firmele modificate între ediții/ }).getAttribute('aria-disabled'), 'true');
+  await page.getByRole('searchbox').fill('42');
+  await page.getByRole('searchbox').press('Enter');
+  await page.waitForURL('**/rezultate?*');
+  await page.getByRole('link', { name: /Compania sintetică/ }).waitFor();
+  assert(requests.some(url => url.searchParams.get('cui') === '42' && url.searchParams.get('version') === newId));
+  await page.getByRole('button', { name: 'Încarcă următoarele' }).click();
+  await page.getByRole('link', { name: /A doua firmă sintetică/ }).waitFor();
+  assert(requests.some(url => url.searchParams.get('cursor') === 'opaque-test-cursor' && url.searchParams.get('version') === newId));
+
+  await page.getByRole('link', { name: /Compania sintetică/ }).click();
+  await page.getByRole('heading', { name: company.name }).waitFor();
+  await page.getByRole('cell', { name: 'Sectorul 6', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Arată și câmpurile neschimbate' }).click();
+  assert.equal(await page.getByRole('cell', { name: 'Neschimbat' }).count() > 0, true);
+  const slider = page.getByRole('slider', { name: 'Alege data observației' });
+  await slider.press('Home');
+  await page.getByText('Indisponibil', { exact: true }).waitFor();
+  await slider.press('End');
+  await page.getByText('Observat', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Temă întunecată' }).click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  await page.getByRole('link', { name: /Înapoi la rezultate/ }).click();
+  assert.equal(new URL(page.url()).searchParams.get('q'), '42');
+
+  if (captures) {
+    const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath, 'DS-CW-istoric.company': companyPath };
+    for (const width of [360, 768, 1440]) {
+      const directory = resolve(captures, String(width));
+      await mkdir(directory, { recursive: true });
+      await page.setViewportSize({ width, height: 950 });
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate(theme => localStorage.setItem('companywatch-theme', theme), theme);
+        for (const [id, path] of Object.entries(paths)) {
+          for (state of ['empty', 'loading', 'error', 'success', 'long-text']) {
+            await page.goto(new URL(path, base).href, { waitUntil: 'domcontentloaded' });
+            if (state === 'success' || state === 'long-text') {
+              const ready = id.endsWith('.start') ? page.getByText('+2', { exact: true })
+                : id.endsWith('.results') ? page.locator('.result').first()
+                : page.locator('.comparison').first();
+              await ready.waitFor();
+            } else {
+              await page.locator(`.notice.${state}`).first().waitFor();
+            }
+            await page.evaluate(() => document.fonts.ready);
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${id} ${theme} ${state}`);
+            assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+            await page.screenshot({ path: resolve(directory, `${id}.${theme}.${state}.png`), fullPage: true, animations: 'disabled' });
+          }
+        }
+      }
+    }
+  }
+  assert(requests.every(url => url.pathname.startsWith('/api/web/v1/')));
+  assert.deepEqual(errors, []);
+  console.log('Dashboard browser checks passed.');
+} finally {
+  await browser.close();
+}
