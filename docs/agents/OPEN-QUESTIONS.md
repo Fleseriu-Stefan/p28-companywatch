@@ -17,7 +17,7 @@
 - Q-006 · What interview evidence and checkpoint rubric must be delivered? · _investigating_
 - Q-007 · Where and how should the public deployment run? · _answered_
 - Q-008 · Can the verified legal-entity subset be extended?
-- Q-009 · How often should scheduled ETL check for ONRC updates?
+- Q-009 · How often should scheduled ETL check for ONRC updates? · _answered_
 - Q-010 · How should the real SQL diff benchmark be measured? · _answered_
 - Q-011 · What API request limits and quotas should apply? · _answered_
 - Q-012 · Can the accountant supply a verified, anonymized example if needed?
@@ -75,10 +75,10 @@
 - **Confirmed:** 2026-11-26
 
 ## Q-009 · How often should scheduled ETL check for ONRC updates?
-- **Status:** open
-- **Blocks:** Final schedule interval. Scheduled ingestion and source change detection are mandatory.
-- **Who answers:** Project owner after verifying the source cadence.
-- **Proposed answer:** Match the verified publication cadence with the simplest configurable interval. Consider a daily check only if the cadence is unclear. Skip unnecessary downloads for unchanged sources and retain idempotent processing and guarded publication.
+- **Status:** answered
+- **Who answers:** Project owner.
+- **Answer:** Check the official ONRC catalog daily and stage only changed editions. Publication stays manual. The owner moved catalog discovery and the VM timer to Unit B.
+- **Confirmed:** 2026-11-28
 
 ## Q-010 · How should the real SQL diff benchmark be measured?
 - **Status:** answered

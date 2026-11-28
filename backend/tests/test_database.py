@@ -172,7 +172,8 @@ def check_schema_metadata_migration(engine, config):
                 "schema_hash, state, created_at, manifest, report, report_hash, approval) VALUES "
                 "('schema-upgrade-test', '2026-11-04', 'fixture', 'https://example.test', "
                 "'CC-BY', 'real', REPEAT('0',64), :profile, :schema, 'published', NOW(), "
-                "JSON_OBJECT(), JSON_OBJECT('full_file_validated', TRUE), :report, REPEAT('a',64))"
+                "JSON_OBJECT(), JSON_OBJECT('full_file_validated', CAST('true' AS JSON)), "
+                ":report, REPEAT('a',64))"
             ),
             {"profile": PROFILE_VERSION, "schema": SCHEMA_HASH, "report": digest_json(report)},
         )

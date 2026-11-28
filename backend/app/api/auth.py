@@ -60,6 +60,40 @@ class Approval(BaseModel):
     report_hash: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 
 
+class MappingRevision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    revision: Annotated[int, Field(strict=True, ge=0)]
+
+
+class MappingEdit(MappingRevision):
+    mapping: dict[str, str | None]
+
+
+class SourceSchema(BaseModel):
+    columns: list[str]
+    separator: str
+    encoding: str
+
+
+class SchemaReview(BaseModel):
+    version_id: UUID
+    edition: str
+    schema_state: Literal["pending", "queued", "validated"]
+    source_schema: Annotated[
+        SourceSchema, Field(validation_alias="schema", serialization_alias="schema")
+    ]
+    mapping: dict[str, str | None]
+    changes: dict
+    candidates: dict[str, list[str]]
+    revision: int
+    approved_at: datetime | None
+
+
+class SchemaReviews(BaseModel):
+    items: list[SchemaReview]
+
+
 def unavailable():
     return HTTPException(503, "Operator data is temporarily unavailable.")
 
@@ -234,6 +268,54 @@ def review_versions(
         raise unavailable() from None
     response.headers["Cache-Control"] = "no-store"
     return {"items": [dict(row) for row in rows]}
+
+
+@curator.get("/schema-reviews", response_model=SchemaReviews)
+def list_schema_reviews(request: Request, response: Response):
+    try:
+        items = Pipeline(request.app.state.engine).pending_schema_reviews()
+    except SQLAlchemyError:
+        raise unavailable() from None
+    response.headers["Cache-Control"] = "no-store"
+    return {"items": items}
+
+
+@curator.get("/versions/{version_id}/schema", response_model=SchemaReview)
+def version_schema(version_id: UUID, request: Request, response: Response):
+    try:
+        schema = Pipeline(request.app.state.engine).schema_review(str(version_id))
+    except ETLError:
+        raise HTTPException(404, "Version schema is unavailable.") from None
+    except SQLAlchemyError:
+        raise unavailable() from None
+    response.headers["Cache-Control"] = "no-store"
+    return schema
+
+
+@curator.put("/schema-reviews/{version_id}/mapping", response_model=SchemaReview)
+def edit_mapping(version_id: UUID, body: MappingEdit, request: Request, response: Response):
+    try:
+        schema = Pipeline(request.app.state.engine).edit_schema_mapping(
+            str(version_id), body.revision, body.mapping
+        )
+    except ETLError as error:
+        raise HTTPException(409, str(error)) from None
+    except SQLAlchemyError:
+        raise unavailable() from None
+    response.headers["Cache-Control"] = "no-store"
+    return schema
+
+
+@curator.post("/schema-reviews/{version_id}/approve", status_code=202)
+def approve_mapping(version_id: UUID, body: MappingRevision, request: Request, response: Response):
+    try:
+        Pipeline(request.app.state.engine).approve_schema_mapping(str(version_id), body.revision)
+    except ETLError as error:
+        raise HTTPException(409, str(error)) from None
+    except SQLAlchemyError:
+        raise unavailable() from None
+    response.headers["Cache-Control"] = "no-store"
+    return {"schema_state": "queued"}
 
 
 @curator.post("/versions/{version_id}/approve", status_code=204)

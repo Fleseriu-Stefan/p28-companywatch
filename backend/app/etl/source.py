@@ -1,4 +1,8 @@
 from dataclasses import dataclass
+from datetime import date
+from uuid import UUID
+
+from app.etl.errors import ETLError
 
 HEADER = (
     "DENUMIRE",
@@ -66,3 +70,17 @@ SOURCES = {
         696515538,
     ),
 }
+
+
+def later_source(edition, package_id, resource_id):
+    try:
+        if (
+            date.fromisoformat(edition).isoformat() != edition
+            or edition <= max(SOURCES)
+            or str(UUID(package_id)) != package_id
+            or str(UUID(resource_id)) != resource_id
+        ):
+            raise ValueError
+    except (TypeError, ValueError):
+        raise ETLError("source_not_approved") from None
+    return Source(edition, package_id, resource_id, None)

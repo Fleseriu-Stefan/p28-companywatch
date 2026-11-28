@@ -50,7 +50,7 @@ M1 established the Docker startup order and the FastAPI health routes. Liveness
 checks the API process. Readiness queries MySQL and compares the current Alembic
 revision with the application's heads. The original M1 revision is
 `0001_baseline`. M2 adds `0002_etl`, and the visitor API adds search indexes
-in `0003_public_api_indexes`. Authentication and key usage storage are added by `0004_auth_access`. The React entry
+in `0003_public_api_indexes`. Authentication and key usage storage are added by `0004_auth_access`. Revision `0005_schema_review` adds per-version source schema and mapping metadata. The React entry
 point renders no dashboard and does not consume the API.
 [Health contract C-001](CONTRACTS.md#c-001--health-and-api-documentation)
 
@@ -85,6 +85,7 @@ The local Step B database contains both published editions under D-018.
 | Store | Purpose |
 |---|---|
 | `etl_versions` and `etl_attempts` | Source identity, lineage, state, quality report, seals and attempt history |
+| `etl_version_schemas` | Ordered source schema, mapping, differences and curator review state |
 | `etl_staging_rows` | Temporary batches for validation and duplicate detection |
 | `company_version_rows` | The eight retained fields in versioned legal-entity snapshots |
 | `dataset_publications` | Current snapshot pointer |
@@ -131,6 +132,7 @@ semantics. [C-003](CONTRACTS.md#c-003--public-onrc-visitor-api) defines the visi
 API. Its queries use the published tables directly and share SQL diff logic with
 the ETL CLI. The [access contract C-004](CONTRACTS.md#c-004--operator-sessions-and-api-access)
 defines the external-key and dashboard mounts and the operator routes. Curator
-approval and publication call the same `Pipeline` methods as the ETL CLI. No
+mapping review, report approval and publication use `Pipeline`. An approved
+mapping is revalidated by the ETL CLI against the reviewed content checksum. No
 React consumer is wired yet.
 See ../M2-ETL.md for the ingestion and publication procedure.

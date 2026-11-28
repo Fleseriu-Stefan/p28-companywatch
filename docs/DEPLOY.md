@@ -248,3 +248,11 @@ sudo docker compose --env-file .env.production -f compose.prod.yaml \
 Enter your email and the password twice at the prompts. The password is hidden
 and the command persists its Argon2id hash. See the
 [operator access contract](agents/CONTRACTS.md#c-004--operator-sessions-and-api-access).
+
+## Manual ONRC schema review
+
+The production Compose project provides the one-shot `etl` tool. Use `prod run
+--rm etl stage` and `prod run --rm etl revalidate` with the arguments in the
+[ETL procedure](M2-ETL.md#revizuirea-schemei-și-revalidarea-mapării), after defining
+the production `prod` shell function shown above. Use the curator API for mapping
+review, report approval and publication. [Curator contract](agents/CONTRACTS.md#c-004--operator-sessions-and-api-access)

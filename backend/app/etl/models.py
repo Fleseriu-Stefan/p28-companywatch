@@ -12,6 +12,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.mysql import DATETIME
 
 metadata = MetaData()
 BINARY_COLLATION = "utf8mb4_0900_bin"
@@ -112,6 +113,21 @@ publications = Table(
     metadata,
     Column("dataset", String(64), primary_key=True),
     Column("current_version_id", ForeignKey("etl_versions.id")),
+    mysql_engine="InnoDB",
+    mysql_charset="utf8mb4",
+)
+
+version_schemas = Table(
+    "etl_version_schemas",
+    metadata,
+    Column("version_id", ForeignKey("etl_versions.id", ondelete="CASCADE"), primary_key=True),
+    Column("schema", JSON, nullable=False),
+    Column("mapping", JSON, nullable=False),
+    Column("changes", JSON, nullable=False),
+    Column("candidates", JSON, nullable=False),
+    Column("schema_state", String(16), nullable=False),
+    Column("revision", BigInteger, nullable=False),
+    Column("approved_at", DATETIME(fsp=6)),
     mysql_engine="InnoDB",
     mysql_charset="utf8mb4",
 )

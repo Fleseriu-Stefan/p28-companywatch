@@ -72,6 +72,14 @@ services:
       start_period: 10s
       retries: 12
 
+  etl:
+    <<: *backend
+    profiles: ["tools"]
+    entrypoint: ["python", "-m", "app.etl.cli"]
+    command: ["--help"]
+    tmpfs:
+      - /etl-private:rw,noexec,nosuid,nodev,mode=0700,uid=10001,gid=10001,size=1073741824
+
   caddy:
     image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped

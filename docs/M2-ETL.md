@@ -519,27 +519,33 @@ este o regulă ilustrativă inițială inspirată de cerințele P28 și nu a fos
 validat statistic. Semnalele sunt consultative. Comanda citește rapoartele
 fără a aproba, respinge sau publica versiuni ori a modifica pointerul.
 
-## Deriva schemei și revizuirea propusă a mapării
+## Revizuirea schemei și revalidarea mapării
 
-Antetul aprobat, separatorul și codificarea sunt verificate înainte de
-publicare. O diferență oprește importul. Raportul de eșec consemnează codul
-problemei și identificatorii versiunii, fără a afișa valorile sursă.
+Pentru o ediție ulterioară, verifică în catalogul oficial publicatorul ONRC,
+licența CC BY 4.0, data și identificatorii pachetului și ai resursei
+`OD_FIRME.CSV`. `PACKAGE_ID` și `RESOURCE_ID` sunt identificatorii din
+catalog, iar `EDITION` este data ediției în format ISO.
 
-Flux propus pentru o etapă ulterioară, cu rolul și autoritatea curatorului
-încă de confirmat (Q-001 și Q-006):
+```bash
+docker compose run --rm etl stage --edition "$EDITION" \
+  --package-id "$PACKAGE_ID" --resource-id "$RESOURCE_ID" --allow-real-download
+```
 
-1. Un operator identifică ediția și amprenta antetului ordonat. Anexează
-   dovezi pentru sensul coloanelor schimbate și teste sintetice.
-2. Curatorul verifică maparea explicită către câmpurile canonice. Respinge
-   mapările ambigue, duplicatele de antet, inventarea EUID și eliminarea
-   câmpurilor necesare identificării sau clasificării.
-3. O mapare aprobată urmează poarta Graffino pentru schimbarea parserului.
-   Implementarea ulterioară folosește un profil nou, revalidează intrarea
-   integrală și pregătește o versiune nouă. Aprobarea raportului și publicarea
-   rămân două acțiuni manuale distincte.
+Dacă schema diferă, versiunea rămâne în starea `schema_review`. Curatorul
+vede antetul, separatorul, codificarea și maparea propusă în API. Poate
+salva o mapare corectată și aprobă explicit revizia completă. După aprobare,
+preia identificatorul versiunii din lista de revizuiri și rulează:
 
-M2.1 documentează fluxul și testează blocarea derivei cu profilul actual.
-Mapările la rulare și validarea datelor reale rămân deschise.
+```bash
+docker compose run --rm etl revalidate "$VERSION_ID" --allow-real-download
+```
+
+Comanda descarcă din nou fișierul în tmpfs, verifică SHA-256 și folosește
+maparea aprobată pentru validarea integrală. Dacă validarea reușește,
+versiunea intră în fluxul existent de aprobare a raportului și publicare
+manuală. Edițiile inițiale își păstrează profilul strict și verificarea
+calibrării. Contractele pentru flux și API sunt
+[C-002 și C-004](agents/CONTRACTS.md#c-002--etl-snapshots-and-publication-boundary).
 
 ## Verificări fără import real
 

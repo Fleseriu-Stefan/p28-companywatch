@@ -25,6 +25,9 @@
 - D-017 · Temporary delivery authorization through December 3
 - D-018 · Reproducible ONRC EUID subset
 
+### [Onrc schema review](decisions/onrc-schema-review.md)
+- D-019 · Later official ONRC editions and schema review
+
 ---
 
 ## D-001 · All application servers run in Docker
