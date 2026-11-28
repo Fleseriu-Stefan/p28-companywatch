@@ -7,11 +7,11 @@
 
 ## Overview
 M1 implements the technical foundation selected in D-003–D-005.
-The frontend has build tooling and a React entry rendering null; it has no visual UI.
+The React dashboard implements the Draft 2 Start, Results and company profile.
 The backend exposes health and OpenAPI under C-001. M2 adds a Docker CLI and
 minimal legal-entity ETL snapshots under C-002. The public visitor API exposes
 published version, company, history, diff and aggregate reads under C-003. C-004 defines operator sessions and the two read mounts.
-Q-004 records the approved Draft 1 design for future UI implementation. Q-005
+Q-004 records the approved design revisions, with D-020 selecting Draft 2 for Unit 1. Q-005
 records validation and publication of both ONRC editions in the local database.
 
 ## Parts
@@ -21,12 +21,12 @@ records validation and publication of both ONRC editions in the local database.
 | Migrations | backend/migrations/ | Alembic baseline and revision tracking | MySQL |
 | ETL | backend/app/etl/ | Temporary download, parse/filter, staged validation, review/approval/publication and SQL diff | MySQL, approved ONRC resources only after explicit consent |
 | Database | compose.yaml: db | MySQL with persistent named volume | API and migrations |
-| Frontend tooling | frontend/ | React, TypeScript, ESLint and Vite build | No API consumer yet |
+| Dashboard | frontend/ | React search, profile, comparison and observed history. Vite static build | C-003 under `/api/web/v1` |
 | Verification | scripts/verify.py, backend/tests/ | Unit, MySQL and Compose behaviour checks | Isolated Docker project |
 | CI | .github/workflows/ci.yml | Same verification on PR and main push | Docker |
 | Agent instructions | AGENTS.md | Shared working rules | Knowledge ledger |
 | Knowledge ledger | docs/agents/ | Confirmed knowledge and open questions | Agent instructions |
-| Design documentation | docs/design/ | Guardrails and approved Draft 1 design references | No visual UI yet |
+| Design documentation | docs/design/ | Guardrails and versioned Draft 1 and Draft 2 references | Dashboard |
 | Claude workflows | .claude/ | Original plan/build skills and agents | Knowledge ledger |
 
 ## M1 runtime and M2 components
@@ -50,8 +50,9 @@ M1 established the Docker startup order and the FastAPI health routes. Liveness
 checks the API process. Readiness queries MySQL and compares the current Alembic
 revision with the application's heads. The original M1 revision is
 `0001_baseline`. M2 adds `0002_etl`, and the visitor API adds search indexes
-in `0003_public_api_indexes`. Authentication and key usage storage are added by `0004_auth_access`. Revision `0005_schema_review` adds per-version source schema and mapping metadata. The React entry
-point renders no dashboard and does not consume the API.
+in `0003_public_api_indexes`. Authentication and key usage storage are added by
+`0004_auth_access`. Revision `0005_schema_review` adds per-version source schema
+and mapping metadata.
 [Health contract C-001](CONTRACTS.md#c-001--health-and-api-documentation)
 
 ## M2 ingest and publication
@@ -119,6 +120,8 @@ are pinned by digest; Python and npm dependencies are locked. The tests and
 frontend build are optional Compose tools, not additional public servers.
 See ../../README.md for executable commands. CI uses the same verification script.
 Production uses `compose.prod.yaml` with Caddy as the HTTPS entry point.
+Caddy serves the Docker-built Vite assets from the read-only `frontend/dist`
+mount and handles direct dashboard routes through its static fallback.
 Only Caddy's fixed address on the dedicated ingress network is trusted by Uvicorn
 for forwarded client identity. The API runs one worker with in-memory signed
 sessions and dashboard rate counters. External limits persist in MySQL.
@@ -133,6 +136,6 @@ API. Its queries use the published tables directly and share SQL diff logic with
 the ETL CLI. The [access contract C-004](CONTRACTS.md#c-004--operator-sessions-and-api-access)
 defines the external-key and dashboard mounts and the operator routes. Curator
 mapping review, report approval and publication use `Pipeline`. An approved
-mapping is revalidated by the ETL CLI against the reviewed content checksum. No
-React consumer is wired yet.
+mapping is revalidated by the ETL CLI against the reviewed content checksum.
+The React dashboard uses the browser-facing C-003 routes.
 See ../M2-ETL.md for the ingestion and publication procedure.

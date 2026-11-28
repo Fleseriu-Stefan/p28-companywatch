@@ -1,7 +1,7 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -9,6 +9,7 @@ from sqlalchemy import Engine
 
 from app.api.auth import admin, auth, curator
 from app.api.health import router as health_router
+from app.api.onrc import ONRC_RESPONSES, external_router, web_router
 from app.api.onrc import router as onrc_router
 from app.auth.limits import WebLimit, require_api_key, require_web_limit
 from app.auth.sessions import Sessions
@@ -35,8 +36,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     application.include_router(auth)
     application.include_router(admin)
     application.include_router(curator)
+    external_routes = APIRouter(tags=["Published ONRC data"], responses=ONRC_RESPONSES)
+    external_routes.include_router(external_router)
+    external_routes.include_router(onrc_router)
+    web_routes = APIRouter(tags=["Published ONRC data"], responses=ONRC_RESPONSES)
+    web_routes.include_router(web_router)
+    web_routes.include_router(onrc_router)
     application.include_router(
-        onrc_router,
+        external_routes,
         prefix="/api/v1",
         dependencies=[Depends(require_api_key)],
         responses={
@@ -48,7 +55,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         },
     )
     application.include_router(
-        onrc_router,
+        web_routes,
         prefix="/api/web/v1",
         dependencies=[Depends(require_web_limit)],
         responses={

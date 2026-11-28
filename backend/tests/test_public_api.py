@@ -166,7 +166,13 @@ def test_web_filter_choices_and_pinned_search_total(published_data, engine):
     }
 
     path = WEB + "/companies"
-    params = {"county": "BV", "locality": "CENTRU", "legal_form": "SRL", "limit": 2}
+    params = {
+        "county": "BV",
+        "locality": "CENTRU",
+        "legal_form": "SRL",
+        "limit": 2,
+        "include_total": True,
+    }
     first = client.get(path, params=params)
     assert euids(first) == ["ROONRC.D", "ROONRC.A"]
     assert first.json()["total"] == 4

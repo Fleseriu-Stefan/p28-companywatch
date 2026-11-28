@@ -22,12 +22,15 @@ def require_published(connection, old_id, new_id, *, allow_synthetic):
         raise ETLError("synthetic_not_allowed")
 
 
-def comparison(old_id, new_id, *, after=None):
+def comparison(old_id, new_id, *, after=None, euid=None):
     old = select(companies).where(companies.c.version_id == old_id)
     new = select(companies).where(companies.c.version_id == new_id)
     if after is not None:
         old = old.where(companies.c.euid > after)
         new = new.where(companies.c.euid > after)
+    if euid is not None:
+        old = old.where(companies.c.euid == euid)
+        new = new.where(companies.c.euid == euid)
     old = old.subquery("old_rows")
     new = new.subquery("new_rows")
     match = old.c.euid == new.c.euid
@@ -39,21 +42,26 @@ def comparison(old_id, new_id, *, after=None):
     return old, new, match, changed
 
 
+def count_changes(connection, old, new, match, changed):
+    added = connection.scalar(
+        select(func.count()).select_from(new.outerjoin(old, match)).where(old.c.euid.is_(None))
+    )
+    removed = connection.scalar(
+        select(func.count()).select_from(old.outerjoin(new, match)).where(new.c.euid.is_(None))
+    )
+    modified = connection.scalar(
+        select(func.count()).select_from(old.join(new, match)).where(or_(*changed.values()))
+    )
+    return added, removed, modified
+
+
 def compare(engine, old_id, new_id, *, allow_synthetic=False):
     """Every count is computed in MySQL; no application-side row matching."""
     with engine.connect() as connection:
         require_published(connection, old_id, new_id, allow_synthetic=allow_synthetic)
         old, new, match, changed = comparison(old_id, new_id)
-        added = connection.scalar(
-            select(func.count()).select_from(new.outerjoin(old, match)).where(old.c.euid.is_(None))
-        )
-        removed = connection.scalar(
-            select(func.count()).select_from(old.outerjoin(new, match)).where(new.c.euid.is_(None))
-        )
+        added, removed, modified = count_changes(connection, old, new, match, changed)
         joined = old.join(new, match)
-        modified = connection.scalar(
-            select(func.count()).select_from(joined).where(or_(*changed.values()))
-        )
         common = connection.scalar(select(func.count()).select_from(joined))
         by_field = {
             field: connection.scalar(select(func.count()).select_from(joined).where(condition))
@@ -70,8 +78,8 @@ def compare(engine, old_id, new_id, *, allow_synthetic=False):
     }
 
 
-def detail_statement(old_id, new_id, *, after=None):
-    old, new, match, changed = comparison(old_id, new_id, after=after)
+def detail_statement(old_id, new_id, *, after=None, euid=None):
+    old, new, match, changed = comparison(old_id, new_id, after=after, euid=euid)
     sides = [
         rows.c[field].label(f"{side}_{field}")
         for side, rows in (("previous", old), ("current", new))
@@ -120,12 +128,20 @@ def detail_row(row):
 
 @contextmanager
 def compare_details(
-    engine, old_id, new_id, *, allow_synthetic=False, after=None, change_type=None, limit=None
+    engine,
+    old_id,
+    new_id,
+    *,
+    allow_synthetic=False,
+    after=None,
+    change_type=None,
+    limit=None,
+    euid=None,
 ):
     """Stream SQL-classified rows while the caller owns the context."""
     with engine.connect() as connection:
         require_published(connection, old_id, new_id, allow_synthetic=allow_synthetic)
-        statement = detail_statement(old_id, new_id, after=after)
+        statement = detail_statement(old_id, new_id, after=after, euid=euid)
         if limit is not None:
             details = statement.subquery("diff_rows")
             statement = select(details)

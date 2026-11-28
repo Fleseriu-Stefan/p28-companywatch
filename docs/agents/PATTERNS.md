@@ -13,6 +13,7 @@
 - PATTERN-005 · Resume an atomic MySQL index migration · candidate
 - PATTERN-006 · Atomic admission under a key row lock · candidate
 - PATTERN-007 · Versioned approval for deferred ETL revalidation · candidate
+- PATTERN-008 · Verify the exported dashboard through Caddy · candidate
 
 ---
 
@@ -68,3 +69,9 @@ No application patterns are approved for replication.
   the exact mapping revision under the version lock. Revalidate using the
   recorded input checksum before handing the result to the report approval gate.
 - **Example:** `backend/app/etl/service.py` and `backend/tests/test_schema_review.py`.
+
+## PATTERN-008 · Verify the exported dashboard through Caddy
+- **Status:** candidate
+- **Date:** 2026-11-28
+- **How:** Export the Vite build from the Docker static stage. Mount it read-only at the production Caddy file root in an isolated Compose check. Verify the HTML entry, a compiled asset, direct dashboard links and the API proxy together.
+- **Example:** `frontend/Dockerfile`, `deploy/Caddyfile` and `scripts/verify.py`.

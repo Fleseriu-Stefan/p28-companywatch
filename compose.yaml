@@ -89,6 +89,7 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-companywatch-m2}-frontend:m1
     build:
       context: ./frontend
+      target: tooling
     profiles: ["tools"]
 
 volumes:

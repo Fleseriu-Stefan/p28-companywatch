@@ -16,15 +16,15 @@ const oldDate = '2026-10-19';
 const newDate = '2026-11-04';
 const source = { url: 'https://example.test/onrc', license: 'CC BY 4.0' };
 const editions = [
-  { version_id: oldId, edition: oldDate, source, counts: { accepted_records: 5 }, current: false },
-  { version_id: newId, edition: newDate, source, counts: { accepted_records: 6 }, current: true },
+  { version_id: oldId, edition: oldDate, source, counts: { accepted_records: 120000 }, current: false },
+  { version_id: newId, edition: newDate, source, counts: { accepted_records: 120001 }, current: true },
 ];
 const company = {
   euid, name: 'Compania sintetică S.R.L.', cui: '42', registration: 'J01/1/2020',
   registration_date: '2020-01-10', legal_form: 'SRL', county: 'Brașov', locality: 'Municipiul Brașov',
 };
 const previous = { ...company, county: 'București', locality: 'Sectorul 6' };
-const resultPath = '/rezultate?q=42';
+const resultPath = '/rezultate';
 const companyPath = '/firma/' + encodeURIComponent(euid);
 
 try {
@@ -44,6 +44,13 @@ try {
     const row = state === 'long-text' ? {
       ...company, name: 'Compania sintetică pentru Servicii de Consultanță și Dezvoltare Regională Interjudețeană S.R.L.',
     } : company;
+    const searchByCui = url.searchParams.has('cui');
+    const rows = searchByCui ? [row] : [
+      row,
+      ...Array.from({ length: 5 }, (_, index) => ({
+        ...company, euid: `ROONRC.J01/${index + 2}/2020`, cui: String(43 + index), name: `Firma sintetică ${index + 2} S.R.L.`,
+      })),
+    ];
     if (state === 'loading' && path !== '/versions' && path !== '/company-filters') {
       return;
     }
@@ -51,15 +58,22 @@ try {
       await route.fulfill({ status: 503, json: { detail: 'Unavailable' } });
       return;
     }
+    if (state === 'rate-limit' && path === '/diff/summary') {
+      await route.fulfill({ status: 429, headers: { 'Retry-After': '2' }, json: { detail: 'Limited' } });
+      return;
+    }
     const response = {
       '/versions': { items: state === 'empty' ? [] : editions },
       '/company-filters': { version_id: newId, legal_forms: ['SRL'], counties: ['Brașov'], localities: ['Municipiul Brașov'] },
       '/diff/summary': { comparison: state === 'empty' ? null : { previous_version_id: oldId, current_version_id: newId, added: 2, removed: 1, modified: 1 } },
-      '/companies': { version_id: newId, total: cursor ? null : 2, next_cursor: cursor ? null : 'opaque-test-cursor', items: cursor ? [{ ...row, euid: 'ROONRC.J01/2/2020', name: 'A doua firmă sintetică' }] : [row] },
+      '/companies': {
+        version_id: newId, total: cursor ? null : rows.length + 1, next_cursor: cursor ? null : 'opaque-test-cursor',
+        items: cursor ? [{ ...row, euid: 'ROONRC.J01/7/2020', name: 'A doua firmă sintetică' }] : rows,
+      },
       [`/versions/${oldId}/diff/${newId}`]: {
         items: [{ euid, change_type: 'modified', previous, current: row, changed_fields: ['county', 'locality'] }],
       },
-      [`/companies/${encodeURIComponent(euid)}`]: requestedDate && requestedDate < oldDate
+      [`/companies/${encodeURIComponent(euid)}`]: state === 'empty' || (requestedDate && requestedDate < oldDate)
         ? { status: 'unavailable' }
         : requestedDate && requestedDate < newDate
           ? { status: 'present', version_id: oldId, source, valid_from: oldDate, valid_to: newDate, company: previous }
@@ -72,6 +86,8 @@ try {
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { name: 'Verifică o firmă înainte să semnezi cu ea.' }).waitFor();
   await page.getByText('+2', { exact: true }).waitFor();
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Treci la conținut');
   assert.equal(await page.getByRole('link', { name: 'API și surse' }).getAttribute('href'), '/docs');
   assert.equal(await page.getByRole('button', { name: /Contul meu/ }).getAttribute('aria-disabled'), 'true');
   assert.equal(await page.getByRole('button', { name: /Firmele modificate între ediții/ }).getAttribute('aria-disabled'), 'true');
@@ -79,7 +95,9 @@ try {
   await page.getByRole('searchbox').press('Enter');
   await page.waitForURL('**/rezultate?*');
   await page.getByRole('link', { name: /Compania sintetică/ }).waitFor();
-  assert(requests.some(url => url.searchParams.get('cui') === '42' && url.searchParams.get('version') === newId));
+  assert(requests.some(url => url.searchParams.get('cui') === '42'
+    && url.searchParams.get('version') === newId && url.searchParams.get('include_total') === 'true'));
+  assert.equal(new URL(page.url()).searchParams.get('version'), newId);
   await page.getByRole('button', { name: 'Încarcă următoarele' }).click();
   await page.getByRole('link', { name: /A doua firmă sintetică/ }).waitFor();
   assert(requests.some(url => url.searchParams.get('cursor') === 'opaque-test-cursor' && url.searchParams.get('version') === newId));
@@ -98,6 +116,14 @@ try {
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
   await page.getByRole('link', { name: /Înapoi la rezultate/ }).click();
   assert.equal(new URL(page.url()).searchParams.get('q'), '42');
+  state = 'rate-limit';
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  const retry = page.getByRole('button', { name: 'Încearcă din nou' });
+  await retry.waitFor();
+  assert(await retry.isDisabled());
+  state = 'success';
+  await retry.click();
+  await page.getByText('+2', { exact: true }).waitFor();
 
   if (captures) {
     const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath, 'DS-CW-istoric.company': companyPath };
@@ -117,6 +143,12 @@ try {
               await ready.waitFor();
             } else {
               await page.locator(`.notice.${state}`).first().waitFor();
+            }
+            if (state === 'success' || state === 'long-text') {
+              await page.locator('nav .edition').waitFor();
+            }
+            if (id.endsWith('.company') && state !== 'loading') {
+              await page.locator(state === 'error' ? '.history .notice.error' : '.history .observation').waitFor();
             }
             await page.evaluate(() => document.fonts.ready);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${id} ${theme} ${state}`);
