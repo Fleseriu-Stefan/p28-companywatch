@@ -47,6 +47,7 @@
 - **Status:** answered
 - **Who answers:** Project owner.
 - **Answer:** On 2026-11-19 the project owner personally confirmed visual equivalence and approved all nine CompanyWatch Draft 1 screens under D-002. The approval applies to the screen designs, states and tokens represented in the pinned HTML mock and Figma review frames. Review the mock at 360, 768 and 1440 px in both themes, with the registered desktop and mobile Chromium captures as the visual references. Apply the documented keyboard and narrow-screen checks and agree on an application screenshot command in the implementation plan. [Design approval and review procedure](../design/DESIGN.md#etapa-d--registrul-onrc) · [Screen registry](../design/registry.yaml).
+- **Draft 2 approval:** On 2026-11-28 the project owner approved the Unit 1 mocks, screenshots and Figma frames under D-020, with three navigation corrections. API și surse opens `/docs`. Unavailable screens show „în curând” and `aria-disabled`. Administrare appears for authenticated curators and administrators, with distinct icons for Calitate and Schemă. Review the corrected [Draft 2 references](../design/registry.yaml).
 
 ## Q-005 · Which public dataset and real versions can be approved?
 - **Status:** answered

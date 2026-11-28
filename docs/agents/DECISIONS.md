@@ -24,6 +24,7 @@
 - D-016 · Docker verification on every push and on pull requests
 - D-017 · Temporary delivery authorization through December 3
 - D-018 · Reproducible ONRC EUID subset
+- D-020 · Draft 2 design for the main ONRC workflow
 
 ### [Onrc schema review](decisions/onrc-schema-review.md)
 - D-019 · Later official ONRC editions and schema review
@@ -171,4 +172,12 @@
 - **Why:** Reduce staging volume and keep membership reproducible across editions, with a 10,000-record calibration margin above the required minimum.
 - **Rejected:** County filter, because it biases geographic coverage and county changes could alter membership. First-N-rows, because it depends on source order and can split duplicate groups.
 - **Evidence:** Project owner approved D-018, the C-002 amendment, and the two-step delivery. Real calibration follows separate owner approval after Step A merges.
+- **Confirmed:** 2026-11-28
+
+## D-020 · Draft 2 design for the main ONRC workflow
+- **Status:** approved
+- **Date:** 2026-11-28
+- **Rule:** Apply D-002 using the owner-approved Draft 2 reference for DS-CW-registru (Start and Results) and DS-CW-istoric (observed history in the company profile). For these screens Draft 2 supersedes the Etapa D visual tokens, typography, navigation and motion rules. Keep the Draft 1 records and references for their original scope. The owner reviews and approves the Draft 2 screenshots and specific Figma frames before the revised Unit 1 implementation plan is submitted for approval.
+- **Why:** The project owner selected a new visual reference before Unit 1 implementation and requested a unified company page with comparison and history.
+- **Evidence:** Owner approval of the [Draft 2 reference](../design/reference/draft2/DRAFT2-SPEC.md), with [current design guidance](../design/DESIGN.md#draft-2--registrul-onrc--unitatea-1). D-010 and D-015 continue to define the data and workflow.
 - **Confirmed:** 2026-11-28

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Pagina firmei</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cw{--paper:#FBFBF8;--sheet:#FFFFFF;--ink:#1D2B5C;--ink-soft:#E9ECF6;--text:#1B1E24;--muted:#5B6270;--rule:#E3E5E0;--marker:#FFE27A;--added:#2F7D5B;--removed:#B23A55;--removed-bg:#FBE7EC;transition:background .3s,color .3s}
+.cw.dark{--paper:#12151C;--sheet:#1A1E27;--ink:#AFC0FF;--ink-soft:#232B45;--text:#ECEEF2;--muted:#A3A9B6;--rule:#2A303C;--marker:#7A6516;--added:#7FD1A9;--removed:#F2A1B4;--removed-bg:#3A1C26}
+.cw :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.btn{transition:transform .12s cubic-bezier(.2,.8,.2,1),background .2s,box-shadow .2s,border-color .2s;cursor:pointer}
+.btn:active{transform:scale(.96)}
+.btn-ink:hover{box-shadow:0 6px 18px -6px var(--ink)}
+.btn-ghost:hover{border-color:var(--ink)!important;background:var(--ink-soft)!important}
+.search:focus-within{border-color:var(--ink)!important;box-shadow:0 0 0 4px var(--ink-soft)}
+.back{transition:color .2s,gap .2s}.back:hover{color:var(--ink)!important;gap:10px!important}
+.dot{animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--added) 50%,transparent)}70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.mark{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 10px;border:1.5px solid var(--ink);border-radius:9px;background:var(--ink-soft);color:var(--ink);font-weight:600;line-height:1.3;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.on .mark{opacity:1;transform:none}.on .mark.late{transition-delay:.18s}
+.fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1)}.fold.open{grid-template-rows:1fr}
+.toggle:hover{background:var(--ink-soft)!important}.chev{transition:transform .3s}.open-btn .chev{transform:rotate(180deg)}
+.where{transition:opacity .2s}
+.pin{transition:left .25s cubic-bezier(.2,.8,.2,1)}
+input.range{position:absolute;left:0;right:0;top:24px;width:100%;height:34px;margin:0;opacity:0;cursor:pointer}
+.nav a{transition:background .2s,color .2s}.nav a:hover{background:var(--ink-soft);color:var(--ink)!important}
+@media (max-width:860px){.nav{flex:1 1 100%!important;border-right:0!important;border-bottom:1px solid var(--rule)}.cols{grid-template-columns:1fr!important}.hide-s{display:none!important}.head{grid-template-columns:1fr!important}}
+@media (prefers-reduced-motion:reduce){.cw *{transition:none!important;animation:none!important}.mark{opacity:1;transform:none}}
+</style>
+</helmet>
+<div class="cw {{themeClass}}" style="min-height: 100vh; background: var(--paper); color: var(--text); font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.6">
+<header style="position: sticky; top: 0; z-index: 5; background: var(--paper); border-bottom: 1px solid var(--rule)">
+<div style="max-width: 1440px; margin: 0 auto; padding: 0 32px; height: 68px; display: flex; align-items: center; gap: 16px">
+<a href="Start.dc.html" style="display: flex; align-items: center; gap: 10px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px; color: var(--text); text-decoration: none"><span style="width: 30px; height: 30px; border-radius: 8px; background: var(--ink); display: grid; place-items: center"><span style="width: 12px; height: 12px; border: 2.5px solid var(--paper); border-radius: 50%"></span></span><span class="hide-s">CompanyWatch</span></a>
+<form class="search" role="search" style="flex: 1; min-width: 0; max-width: 560px; margin-left: auto; display: flex; background: var(--sheet); border: 1.5px solid var(--rule); border-radius: 12px; transition: border-color .2s, box-shadow .2s">
+<label for="q" style="position: absolute; left: -9999px">Caută o firmă</label>
+<input id="q" placeholder="Denumire sau CUI, de exemplu 50629610" style="flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--text); padding: 0 16px; height: 44px; outline: none">
+<button type="button" class="btn btn-ink" style="margin: 4px; height: 38px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--ink); color: var(--paper); font: 500 15px 'Public Sans', sans-serif">Caută</button>
+</form>
+<button type="button" class="btn btn-ghost" aria-label="Schimbă tema" onClick="{{toggleTheme}}" style="width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--rule); background: transparent; color: var(--text); display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; max-width: 1440px; margin: 0 auto"><nav class="nav" aria-label="Navigare principală" style="flex: 0 0 248px; box-sizing: border-box; padding: 8px 16px 32px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px"><p style="margin: 22px 12px 8px; font-size: 13px; font-weight: 600; color: var(--muted)">Companii</p><a href="Rezultate.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; background: var(--ink-soft); color: var(--ink)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Caută firme</a><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Istoric observat</a><p style="margin: 22px 12px 8px; font-size: 13px; font-weight: 600; color: var(--muted)">Date ONRC</p><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"></path></svg>Compară ediții</a><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Analiză</a><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>Vizualizări salvate</a><p style="margin: 22px 12px 8px; font-size: 13px; font-weight: 600; color: var(--muted)">Resurse</p><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"></path></svg>API și surse</a><div style="margin-top: 28px; padding: 14px 12px 0; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); line-height: 1.6"><strong style="display: block; color: var(--text); font-weight: 600">Ediția curentă</strong>4 noiembrie 2026, 120.163 firme</div></nav><main style="flex: 999 1 560px; min-width: 0; padding: 0 32px 80px">
+<a class="back" href="Rezultate.dc.html" style="display: inline-flex; gap: 6px; align-items: center; margin: 28px 0 18px; color: var(--muted); text-decoration: none; font-size: 15px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Înapoi la rezultate</a>
+
+<section class="head" style="display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--rule)">
+<div>
+<span style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 2px solid var(--added); color: var(--added); border-radius: 999px; font-weight: 600; font-size: 14px; margin-bottom: 18px; transform: rotate(-1.5deg)"><span class="dot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--added)"></span>Prezentă în ediția din 4 noiembrie</span>
+<h1 style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(34px, 5vw, 56px); line-height: 1.02; letter-spacing: -0.02em; margin: 0 0 16px">Sentinel One Security S.R.L.</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px 22px; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums">
+<span>CUI <b style="color: var(--text)">50629610</b></span>
+<span>Nr. înmatriculare <b style="color: var(--text)">J2024026858001</b></span>
+<span>Formă juridică <b style="color: var(--text)">SRL</b></span>
+</div>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<button type="button" class="btn btn-ghost" style="height: 44px; padding: 0 16px; border-radius: 9px; border: 1.5px solid var(--rule); background: transparent; color: var(--text); font: 500 15px 'Public Sans', sans-serif">Exportă CSV</button>
+<button type="button" class="btn btn-ghost" style="height: 44px; padding: 0 16px; border-radius: 9px; border: 1.5px solid var(--rule); background: transparent; color: var(--text); font: 500 15px 'Public Sans', sans-serif">Exportă XLSX</button>
+</div>
+</section>
+
+<div class="cols" style="display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 36px; padding-top: 36px">
+<div>
+<section>
+<h2 style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 26px; margin: 0 0 6px">Ce s-a schimbat</h2>
+<p style="color: var(--muted); margin: 0 0 16px; font-size: 15px">2 din 8 câmpuri s-au schimbat între cele două exporturi ONRC alese.</p><div style="display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0 0 20px"><label style="display: grid; gap: 4px; font-size: 13px; color: var(--muted)">Ediția anterioară<select style="height: 44px; border: 1.5px solid var(--rule); border-radius: 9px; padding: 0 10px; font: 500 15px 'Public Sans', sans-serif; color: var(--text); background: var(--sheet); cursor: pointer"><option selected>19 octombrie 2026</option><option>4 noiembrie 2026</option></select></label><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-bottom: 12px; color: var(--muted)"><path d="M5 12h14M13 6l6 6-6 6"></path></svg><label style="display: grid; gap: 4px; font-size: 13px; color: var(--muted)">Ediția curentă<select style="height: 44px; border: 1.5px solid var(--rule); border-radius: 9px; padding: 0 10px; font: 500 15px 'Public Sans', sans-serif; color: var(--text); background: var(--sheet); cursor: pointer"><option>19 octombrie 2026</option><option selected>4 noiembrie 2026</option></select></label></div>
+<div class="{{revealClass}}" style="background: var(--sheet); border: 1px solid var(--rule); border-radius: 16px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 120px 1fr 1fr; gap: 12px; padding: 14px 22px; background: var(--ink-soft); font-size: 14px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums"><span>Câmp</span><span>19.10.2026</span><span>04.11.2026</span></div>
+<div style="display: grid; grid-template-columns: 120px 1fr 1fr; gap: 12px; padding: 18px 22px; border-top: 1px solid var(--rule); align-items: center"><span style="color: var(--muted); font-size: 15px">Județ</span><span style="color: var(--muted); text-decoration: line-through; text-decoration-color: var(--removed); text-decoration-thickness: 2px">București</span><span><span class="mark"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Brașov</span></span></div>
+<div style="display: grid; grid-template-columns: 120px 1fr 1fr; gap: 12px; padding: 18px 22px; border-top: 1px solid var(--rule); align-items: center"><span style="color: var(--muted); font-size: 15px">Localitate</span><span style="color: var(--muted); text-decoration: line-through; text-decoration-color: var(--removed); text-decoration-thickness: 2px">Sectorul 6</span><span><span class="mark late"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>Municipiul Brașov</span></span></div>
+<div class="fold {{foldClass}}" id="unchanged"><div style="overflow: hidden">
+<div style="display: grid; grid-template-columns: 120px 1fr 1fr; gap: 12px; padding: 18px 22px; border-top: 1px solid var(--rule); align-items: center"><span style="color: var(--muted); font-size: 15px">Denumire</span><span>Sentinel One Security S.R.L.</span><span style="color: var(--muted)">Neschimbată</span></div>
+<div style="display: grid; grid-template-columns: 120px 1fr 1fr; gap: 12px; padding: 18px 22px; border-top: 1px solid var(--rule); align-items: center"><span style="color: var(--muted); font-size: 15px">CUI</span><span style="font-variant-numeric: tabular-nums">50629610</span><span style="color: var(--muted)">Neschimbat</span></div>
+<div style="display: grid; grid-template-columns: 120px 1fr 1fr; gap: 12px; padding: 18px 22px; border-top: 1px solid var(--rule); align-items: center"><span style="color: var(--muted); font-size: 15px">Formă juridică</span><span>SRL</span><span style="color: var(--muted)">Neschimbată</span></div>
+</div></div>
+<button type="button" class="toggle {{toggleClass}}" aria-expanded="{{foldOpen}}" aria-controls="unchanged" onClick="{{toggleFold}}" style="width: 100%; border: 0; border-top: 1px solid var(--rule); background: transparent; font: 500 15px 'Public Sans', sans-serif; color: var(--ink); padding: 16px 22px; min-height: 52px; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background .2s">{{foldLabel}}<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+</div>
+</section>
+
+<section style="margin-top: 44px">
+<h2 style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 26px; margin: 0 0 6px">Unde era firma la o anumită dată</h2>
+<p style="color: var(--muted); margin: 0 0 12px; font-size: 15px">Trage de marcaj. Răspunsul vine din ultimul export publicat înaintea datei alese.</p>
+<div style="position: relative; height: 84px; margin: 10px 6px 6px; font-variant-numeric: tabular-nums">
+<div style="position: absolute; left: 0; right: 0; top: 38px; height: 4px; border-radius: 4px; background: var(--rule)"></div>
+<div style="position: absolute; left: 30%; right: 0; top: 38px; height: 4px; border-radius: 4px; background: var(--ink); opacity: .35"></div>
+<div style="position: absolute; left: 30%; top: 26px; transform: translateX(-50%); text-align: center; font-size: 13px; color: var(--muted)"><span style="display: block; width: 14px; height: 14px; margin: 6px auto 8px; border-radius: 50%; background: var(--sheet); border: 3px solid var(--ink)"></span>19 oct</div>
+<div style="position: absolute; left: 68%; top: 26px; transform: translateX(-50%); text-align: center; font-size: 13px; color: var(--muted)"><span style="display: block; width: 14px; height: 14px; margin: 6px auto 8px; border-radius: 50%; background: var(--sheet); border: 3px solid var(--ink)"></span>4 nov</div>
+<div class="pin" style="position: absolute; top: 0; left: {{pinLeft}}; transform: translateX(-50%); text-align: center; pointer-events: none"><span style="display: inline-block; background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 7px; white-space: nowrap">{{pinLabel}}</span><span style="display: block; width: 2px; height: 18px; background: var(--ink); margin: 0 auto"></span></div>
+<input class="range" type="range" min="0" max="100" value="{{pos}}" aria-label="Alege data" onInput="{{onDate}}">
+</div>
+<div aria-live="polite" style="background: var(--sheet); border: 1px solid var(--rule); border-radius: 16px; padding: 20px 22px; display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; align-items: center">
+<p class="where" style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 24px">{{where}}</p>
+<span style="font-size: 13px; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: {{badgeBg}}; color: {{badgeFg}}">{{badge}}</span>
+<p style="margin: 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums">{{valid}}</p>
+</div>
+</section>
+</div>
+
+<aside>
+<h3 style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px; margin: 0 0 14px">Date generale</h3>
+<dl style="margin: 0 0 36px; display: grid; grid-template-columns: auto 1fr; gap: 12px 16px; font-size: 15px; font-variant-numeric: tabular-nums">
+<dt style="color: var(--muted); white-space: nowrap">Sediu</dt><dd style="margin: 0; text-align: right; font-weight: 500">Municipiul Brașov, Brașov</dd>
+<dt style="color: var(--muted); white-space: nowrap">Data înmatriculării</dt><dd style="margin: 0; text-align: right; font-weight: 500">01.10.2024</dd>
+<dt style="color: var(--muted); white-space: nowrap">Formă juridică</dt><dd style="margin: 0; text-align: right; font-weight: 500">SRL</dd>
+<dt style="color: var(--muted); white-space: nowrap">EUID</dt><dd style="margin: 0; text-align: right; font-weight: 500">ROONRC.J2024026858001</dd>
+</dl>
+<h3 style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 18px; margin: 0 0 14px">De unde vin datele</h3>
+<p style="border-left: 3px solid var(--ink); padding: 4px 0 4px 16px; color: var(--muted); font-size: 14px; line-height: 1.7; margin: 0"><strong style="color: var(--text); display: block; font-size: 15px">Registrul ONRC, fișierul OD_FIRME.CSV</strong>Publicat pe data.gov.ro sub licența CC BY 4.0. Ediția afișată e cea din 4 noiembrie 2026, cea mai recentă disponibilă.</p>
+</aside>
+</div>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":1200}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { pos: 50, open: false, revealed: false, dark: null }; }
+  componentDidMount() { this.t = setTimeout(() => this.setState({ revealed: true }), 400); }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const p = this.state.pos;
+    const start = new Date(2026, 9, 1).getTime(), end = new Date(2026, 10, 20).getTime();
+    const d = new Date(start + (end - start) * p / 100);
+    let where, valid, na = false;
+    if (d < new Date(2026, 9, 19)) { where = 'Fără date pentru această perioadă'; valid = 'Prima ediție publicată e din 19.10.2026, deci nu avem observații înainte de ea.'; na = true; }
+    else if (d < new Date(2026, 10, 4)) { where = 'București, Sectorul 6'; valid = 'Valabil din 19.10.2026 până la 04.11.2026. Sursa: exportul ONRC din 19.10.2026.'; }
+    else { where = 'Brașov, Municipiul Brașov'; valid = 'Valabil din 04.11.2026, ediția curentă. Sursa: exportul ONRC din 04.11.2026.'; }
+    return {
+      themeClass: dark ? 'dark' : '',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      revealClass: this.state.revealed ? 'on' : '',
+      foldClass: this.state.open ? 'open' : '',
+      toggleClass: this.state.open ? 'open-btn' : '',
+      foldOpen: this.state.open ? 'true' : 'false',
+      foldLabel: this.state.open ? 'Ascunde câmpurile neschimbate' : 'Arată și câmpurile neschimbate',
+      toggleFold: () => this.setState({ open: !this.state.open }),
+      pos: p,
+      pinLeft: p + '%',
+      pinLabel: d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }),
+      onDate: (e) => this.setState({ pos: +e.target.value }),
+      where, valid,
+      badge: na ? 'Indisponibil' : 'Observat',
+      badgeBg: na ? 'var(--removed-bg)' : 'var(--ink-soft)',
+      badgeFg: na ? 'var(--removed)' : 'var(--ink)'
+    };
+  }
+}
+</script>
+</body>
+</html>
