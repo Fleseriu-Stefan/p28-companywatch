@@ -1,7 +1,6 @@
 # Screens and shared components are added only from confirmed requirements.
 # The original Draft 1 approval remains pinned per screen below. The approved
-# corrections to the shared prototype need their own commit before a corrected
-# mock revision can be pinned here.
+# corrections to the shared prototype are pinned separately.
 approved_prototype_correction:
   approved_on: "2026-11-19"
   design_ref: mocks/registrul-onrc/index.html
@@ -9,6 +8,51 @@ approved_prototype_correction:
   original_mock_commit: 2dc3bf2c6823ca733bc8d4b045a4dea241055106
   corrected_mock_commit: a47f36766e896710fe9810434aa35f5db3d328d9
   evidence_ref: DESIGN.md#corecții-aprobate-pentru-prototipul-etapei-d
+draft2_review:
+  status: draft
+  reference_approved_on: "2026-11-28"
+  decision: D-020
+  reference: reference/draft2/DRAFT2-SPEC.md
+  design_ref: mocks/registrul-onrc-draft2/index.html
+  figma_ref: https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=118-2
+  figma_review: "CompanyWatch · Draft 2 · Revizuire"
+  figma_capture: chromium-success
+  review_screens: screens/registrul-onrc-draft2/
+  screenshot_pattern: "{width}/{id}.{screen}.{theme}.{state}.png"
+  review_widths: [360, 768, 1440]
+  themes: [light, dark]
+  states: [empty, loading, error, success, long-text]
+  screens:
+    - id: DS-CW-registru
+      screen: start
+      mock: "mocks/registrul-onrc-draft2/index.html?screen=start"
+      figma_frames:
+        "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=118-2
+        "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=121-2
+        "768-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=124-2
+        "768-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=127-2
+        "360-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=130-2
+        "360-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=133-2
+    - id: DS-CW-registru
+      screen: results
+      mock: "mocks/registrul-onrc-draft2/index.html?screen=results"
+      figma_frames:
+        "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=119-2
+        "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=122-2
+        "768-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=125-2
+        "768-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=128-2
+        "360-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=131-2
+        "360-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=134-2
+    - id: DS-CW-istoric
+      screen: company
+      mock: "mocks/registrul-onrc-draft2/index.html?screen=company"
+      figma_frames:
+        "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=120-2
+        "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=123-2
+        "768-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=126-2
+        "768-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=129-2
+        "360-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=132-2
+        "360-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=135-2
 designs:
   - id: DS-CW-dashboard
     kind: screen

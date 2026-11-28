@@ -103,12 +103,14 @@ them; a ticket with UI has a design subtask instead (team addon).
 ## Source
 - Design board: none configured.
 - Figma: design creation and visual approval under D-002. [Etapa D · Registrul ONRC](https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl).
-- [Approved Registrul ONRC tokens and review references](#etapa-d--registrul-onrc).
+- [Draft 2 tokens and review references for Unit 1](#draft-2--registrul-onrc--unitatea-1).
+- [Etapa D tokens and Draft 1 review references](#etapa-d--registrul-onrc).
 
 ## Tokens
 
-This section records the earlier dashboard design direction. The nine approved
-Registrul ONRC screens use the tokens documented in [Etapa D](#etapa-d--registrul-onrc).
+This section records the earlier dashboard design direction. [Draft 2](#draft-2--registrul-onrc--unitatea-1)
+governs Unit 1 under D-020. [Etapa D](#etapa-d--registrul-onrc) preserves the
+nine Draft 1 references and the visual guidance for the other screens.
 
 ### Color
 
@@ -324,6 +326,9 @@ design board requires separate authorization. [Codex workflow](../agents/CODEX.m
 
 ## Etapa D · Registrul ONRC
 
+Pentru unitatea 1, [Draft 2](#draft-2--registrul-onrc--unitatea-1) înlocuiește
+regulile vizuale din această secțiune conform D-020.
+
 Proprietarul proiectului a aprobat explicit toate cele nouă ecrane din **Draft 1**
 la **2026-11-19**, după ce a confirmat personal echivalența vizuală dintre cadrele
 Figma de evaluare și mockupul HTML, conform D-002. Fiecare intrare DS- din
@@ -427,3 +432,77 @@ fonturi și efecte CSS. Aprobarea vizuală acoperă cadrele de referință Chrom
 - Chromium 153 a verificat 270 de combinații pentru cele nouă ecrane la 360,
   768 și 1440 px, în ambele teme și în cinci stări, plus navigarea, accesul pe
   roluri, căutarea, exportul simulat și confirmarea revizuirii mapării.
+
+## Draft 2 · Registrul ONRC · unitatea 1
+
+Proprietarul a aprobat referința vizuală pe 28.11.2026. D-020 aplică această
+secțiune pentru DS-CW-registru (Start și Rezultate) și DS-CW-istoric (profilul
+firmei cu comparație și istoric integrat). Secțiunea Etapa D păstrează
+istoricul Draft 1 și referințele celorlalte ecrane. Implementarea unității 1
+pornește după aprobarea capturilor și a cadrelor Figma pentru Draft 2.
+
+### Tokens
+
+| Token | Luminos | Întunecat |
+|---|---|---|
+| `paper` | `#FBFBF8` | `#12151C` |
+| `sheet` | `#FFFFFF` | `#1A1E27` |
+| `ink` | `#1D2B5C` | `#AFC0FF` |
+| `ink-soft` | `#E9ECF6` | `#232B45` |
+| `text` | `#1B1E24` | `#ECEEF2` |
+| `muted` | `#5B6270` | `#A3A9B6` |
+| `rule` | `#E3E5E0` | `#2A303C` |
+| `added` | `#2F7D5B` | `#7FD1A9` |
+| `removed` | `#B23A55` | `#F2A1B4` |
+| `removed-bg` | `#FBE7EC` | `#3A1C26` |
+| `changed` | `#A15C07` | `#F5B860` |
+
+- Titluri Bricolage Grotesque 700, cu spațiere negativă ușoară. Start
+  `clamp(40px, 6vw, 72px)`, profil `clamp(34px, 5vw, 56px)`, Rezultate
+  `clamp(30px, 4vw, 42px)`, titluri de secțiune 26 px. Text și controale
+  Public Sans 400/500/600, bază 16 px și interlinie 1,6. Cifre tabulare.
+- Conținut fluid până la 1440 px, laterală 248 px, „Date generale” 280 px.
+  Spațiere de bază 4 px, raze 9–12 px pentru controale, 16 px pentru panouri,
+  9 px pentru caseta valorii noi și 999 px pentru pastile. Ținte de minimum
+  44 px. Contur de focus `ink` de 2 px cu offset 3 px. Folosiți `muted` pentru
+  conturul controalelor și `rule` pentru separatoare.
+- Laterală cu Companii (Caută firme, Istoric observat), Date ONRC (Compară ediții,
+  Analiză, Vizualizări salvate), Resurse (API și surse) și rezumatul ediției
+  curente. După autentificare apar doar acțiunile de administrare permise rolului.
+  Pe ecranele înguste, navigarea trece deasupra conținutului. Elementul activ
+  folosește `ink-soft`, `ink` și `aria-current="page"`. Antetul include sigla,
+  căutarea compactă în Rezultate și Profil, tema și autentificarea sau contul.
+- Rezultatele și tabelul de comparație folosesc caseta `ink-soft`, cu chenar
+  `ink` 1,5 px, text 600 și pictogramă. Valoarea anterioară folosește text
+  `muted` și tăiere `removed` de 2 px. Profilul păstrează ștampila rotită
+  −1,5°, compară ediții distincte și afișează axa de istoric cu sursa și
+  intervalul observat. Start afișează două bare de ediție și numărul firmelor
+  apărute, dispărute și modificate.
+- Apăsarea scalează butonul la 0,96 în 120 ms, iar hover-ul durează 200 ms.
+  Umbra apare la hover pe acțiunea principală. Căutarea focalizată are inel
+  `ink-soft` de 4 px. În rezultate, săgeata se deplasează 4 px și caseta
+  urcă 1 px la hover. Pliera câmpurilor durează 350 ms. Valorile noi apar în
+  450 ms cu decalaj de 180 ms, barele în 1 s, iar punctul ștampilei pulsează
+  la intrare. `prefers-reduced-motion: reduce` oprește animațiile și tranzițiile.
+
+Pentru fiecare ecran se verifică stările gol, încărcare, eroare, succes și
+text lung la 360, 768 și 1440 px, în ambele teme. Controalele „Perspectivă” și
+„Stare” sunt ale prototipului Draft 1. În Draft 2, capturile folosesc parametri
+URL de verificare, iar stările din produs vor proveni din date și interacțiuni.
+
+Capturile sunt în [directorul de revizuire](screens/registrul-onrc-draft2/).
+Pentru regenerare, rulați scriptul de mai jos cu un director de unelte care
+conține `playwright-core@1.65.1` și `@sparticuz/chromium@153.0.0`.
+Chromium are nevoie de bibliotecile NSS și NSPR ale sistemului.
+
+```sh
+node docs/design/mocks/registrul-onrc-draft2/capture.mjs /tmp/companywatch-draft2-tools
+```
+
+Fonturile mockului sunt locale, cu licențele OFL în directorul `fonts`.
+Datele și acțiunile prototipului sunt exemple de revizuire. Cifrele produsului
+vor proveni din contractele web aprobate.
+
+[Specificația aprobată](reference/draft2/DRAFT2-SPEC.md) ·
+[Mock Draft 2](mocks/registrul-onrc-draft2/index.html) ·
+[Registrul de design](registry.yaml).

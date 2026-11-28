@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CompanyWatch · Draft 2</title>
+  <link rel="stylesheet" href="design.css">
+  <script src="prototype.js" defer></script>
+</head>
+<body>
+  <a class="skip button" href="#content">Treci la conținut</a>
+  <header id="header"></header>
+  <div class="layout">
+    <nav id="navigation" aria-label="Navigare principală"></nav>
+    <main id="content" tabindex="-1"></main>
+  </div>
+  <dialog id="login" aria-labelledby="login-title">
+    <h2 id="login-title">Autentificare</h2>
+    <p>În acest prototip poți vedea navigarea unui curator sau administrator.</p>
+    <form method="dialog" class="flow">
+      <button value="curator">Curator</button>
+      <button value="admin">Administrator</button>
+      <button value="cancel" autofocus>Închide</button>
+    </form>
+  </dialog>
+</body>
+</html>

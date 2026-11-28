@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Căutare firme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.cw{--paper:#FBFBF8;--sheet:#FFFFFF;--ink:#1D2B5C;--ink-soft:#E9ECF6;--text:#1B1E24;--muted:#5B6270;--rule:#E3E5E0;--marker:#FFE27A;--added:#2F7D5B;--removed:#B23A55;--changed:#A15C07;transition:background .3s,color .3s}
+.cw.dark{--paper:#12151C;--sheet:#1A1E27;--ink:#AFC0FF;--ink-soft:#232B45;--text:#ECEEF2;--muted:#A3A9B6;--rule:#2A303C;--marker:#7A6516;--added:#7FD1A9;--removed:#F2A1B4;--changed:#F5B860}
+.cw :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.btn{transition:transform .12s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s,background .2s;cursor:pointer}
+.btn:active{transform:scale(.96)}.btn-ink:hover{box-shadow:0 8px 22px -8px var(--ink)}
+.btn-ghost:hover{border-color:var(--ink)!important;background:var(--ink-soft)!important}
+.big:focus-within{border-color:var(--ink)!important;box-shadow:0 0 0 5px var(--ink-soft)}
+.bar{transform-origin:left;transform:scaleX(0);transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.on .bar{transform:scaleX(1)}.on .bar.b2{transition-delay:.15s}
+.chip{transition:background .2s,border-color .2s,color .2s;cursor:pointer}.chip:hover{border-color:var(--ink)!important}
+.chip.sel{background:var(--ink)!important;color:var(--paper)!important;border-color:var(--ink)!important}
+select{font:inherit;color:var(--text);background:var(--sheet)}
+.nav a{transition:background .2s,color .2s}.nav a:hover{background:var(--ink-soft);color:var(--ink)!important}
+@media (max-width:760px){.nav{flex:1 1 100%!important;border-right:0!important;border-bottom:1px solid var(--rule)}.hide-s{display:none!important}.twocol{grid-template-columns:1fr!important}.sbtn{width:100%;justify-content:center}}
+@media (prefers-reduced-motion:reduce){.cw *{transition:none!important}.bar{transform:none}}
+</style>
+</helmet>
+<div class="cw {{themeClass}}" style="min-height: 100vh; background: var(--paper); color: var(--text); font-family: 'Public Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.6">
+<header style="border-bottom: 1px solid var(--rule)">
+<div style="max-width: 1440px; margin: 0 auto; padding: 0 32px; height: 68px; display: flex; align-items: center; gap: 16px">
+<a href="Start.dc.html" style="display: flex; align-items: center; gap: 10px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 19px; color: var(--text); text-decoration: none"><span style="width: 30px; height: 30px; border-radius: 8px; background: var(--ink); display: grid; place-items: center"><span style="width: 12px; height: 12px; border: 2.5px solid var(--paper); border-radius: 50%"></span></span>CompanyWatch</a>
+<button type="button" class="btn btn-ghost" aria-label="Schimbă tema" onClick="{{toggleTheme}}" style="margin-left: auto; width: 44px; height: 44px; border-radius: 10px; border: 1.5px solid var(--rule); background: transparent; color: var(--text); display: grid; place-items: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button>
+</div>
+</header>
+
+<div style="display: flex; flex-wrap: wrap; max-width: 1440px; margin: 0 auto"><nav class="nav" aria-label="Navigare principală" style="flex: 0 0 248px; box-sizing: border-box; padding: 8px 16px 32px; border-right: 1px solid var(--rule); display: flex; flex-direction: column; gap: 2px"><p style="margin: 22px 12px 8px; font-size: 13px; font-weight: 600; color: var(--muted)">Companii</p><a href="Rezultate.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; background: var(--ink-soft); color: var(--ink)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>Caută firme</a><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Istoric observat</a><p style="margin: 22px 12px 8px; font-size: 13px; font-weight: 600; color: var(--muted)">Date ONRC</p><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h13l-3-3M17 17H4l3 3"></path></svg>Compară ediții</a><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Analiză</a><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>Vizualizări salvate</a><p style="margin: 22px 12px 8px; font-size: 13px; font-weight: 600; color: var(--muted)">Resurse</p><a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; text-decoration: none; font-size: 15px; font-weight: 500; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"></path></svg>API și surse</a><div style="margin-top: 28px; padding: 14px 12px 0; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); line-height: 1.6"><strong style="display: block; color: var(--text); font-weight: 600">Ediția curentă</strong>4 noiembrie 2026, 120.163 firme</div></nav><main style="flex: 999 1 560px; min-width: 0; padding: 0 40px 80px">
+<section style="max-width: 760px; padding: 72px 0 48px">
+<h1 style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: clamp(40px, 6vw, 72px); line-height: 1; letter-spacing: -0.025em; margin: 0 0 20px">Verifică o firmă înainte să semnezi cu ea.</h1>
+<p style="font-size: 19px; color: var(--muted); margin: 0 0 36px; max-width: 600px">Caută în exporturile oficiale ale Registrului Comerțului și vezi dacă firma și-a schimbat numele, sediul sau a dispărut între ediții.</p>
+<form class="big" role="search" style="display: flex; flex-wrap: wrap; gap: 8px; background: var(--sheet); border: 2px solid var(--rule); border-radius: 16px; padding: 8px; transition: border-color .2s, box-shadow .2s">
+<label for="q" style="position: absolute; left: -9999px">Denumire sau CUI</label>
+<input id="q" placeholder="Denumire sau CUI, de exemplu 50629610" style="flex: 1 1 260px; min-width: 0; border: 0; background: none; font: inherit; font-size: 18px; color: var(--text); padding: 0 14px; height: 52px; outline: none">
+<a href="Rezultate.dc.html" class="btn btn-ink sbtn" style="display: inline-flex; align-items: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 11px; background: var(--ink); color: var(--paper); font: 600 16px 'Public Sans', sans-serif; text-decoration: none">Caută în registru</a>
+</form>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; align-items: center">
+<span style="font-size: 14px; color: var(--muted); margin-right: 4px">Arată doar:</span>
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button type="button" class="chip {{c.cls}}" aria-pressed="{{c.pressed}}" onClick="{{c.pick}}" style="height: 36px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--rule); background: transparent; color: var(--text); font: 500 14px 'Public Sans', sans-serif">{{c.label}}</button></sc-for>
+</div>
+<details style="margin-top: 18px">
+<summary style="cursor: pointer; color: var(--ink); font-weight: 500; font-size: 15px">Filtre avansate</summary>
+<div class="twocol" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px">
+<label style="display: grid; gap: 6px; font-size: 14px; color: var(--muted)">Formă juridică<select style="height: 44px; border: 1.5px solid var(--rule); border-radius: 9px; padding: 0 10px"><option>Toate</option><option>SRL</option><option>SA</option><option>SNC</option></select></label>
+<label style="display: grid; gap: 6px; font-size: 14px; color: var(--muted)">Județ<select style="height: 44px; border: 1.5px solid var(--rule); border-radius: 9px; padding: 0 10px"><option>Toate</option><option>Brașov</option><option>București</option><option>Ilfov</option></select></label>
+<label style="display: grid; gap: 6px; font-size: 14px; color: var(--muted)">Localitate<select style="height: 44px; border: 1.5px solid var(--rule); border-radius: 9px; padding: 0 10px"><option>Toate</option></select></label>
+</div>
+</details>
+</section>
+
+<section class="{{revealClass}}" style="border-top: 1px solid var(--rule); padding-top: 40px">
+<div class="twocol" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start">
+<div>
+<h2 style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 26px; margin: 0 0 8px">Ce s-a schimbat în ultimul export</h2>
+<p style="color: var(--muted); margin: 0 0 20px; font-size: 15px">Comparăm automat fiecare ediție ONRC cu cea dinainte, firmă cu firmă.</p>
+<a href="#" class="btn btn-ghost" style="display: inline-flex; align-items: center; height: 44px; padding: 0 16px; border-radius: 9px; border: 1.5px solid var(--rule); color: var(--text); text-decoration: none; font-weight: 500; font-size: 15px">Vezi toate modificările</a>
+</div>
+<div style="display: grid; gap: 18px; font-variant-numeric: tabular-nums">
+<div><div style="display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 6px"><span>Ediția din 19 octombrie</span><b>120.000 firme</b></div><div style="height: 12px; border-radius: 6px; background: var(--ink-soft); overflow: hidden"><div class="bar" style="height: 100%; width: 99.86%; background: var(--ink); opacity: .45; border-radius: 6px"></div></div></div>
+<div><div style="display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 6px"><span>Ediția din 4 noiembrie</span><b>120.163 firme</b></div><div style="height: 12px; border-radius: 6px; background: var(--ink-soft); overflow: hidden"><div class="bar b2" style="height: 100%; width: 100%; background: var(--ink); border-radius: 6px"></div></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px 26px; font-size: 15px; padding-top: 4px">
+<span><b style="color: var(--added); font-size: 20px">+913</b> apărute</span>
+<span><b style="color: var(--removed); font-size: 20px">−750</b> dispărute</span>
+<span><b style="color: var(--changed); font-size: 20px">20</b> modificate</span>
+</div>
+</div>
+</div>
+</section>
+</main></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1280,"height":1020}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { dark: null, chip: null, revealed: false }; }
+  componentDidMount() { this.t = setTimeout(() => this.setState({ revealed: true }), 500); }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const labels = ['Firmele modificate între ediții', 'Firmele apărute', 'Firmele dispărute'];
+    return {
+      themeClass: dark ? 'dark' : '',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      revealClass: this.state.revealed ? 'on' : '',
+      chips: labels.map((label, i) => ({
+        label,
+        cls: this.state.chip === i ? 'sel' : '',
+        pressed: this.state.chip === i ? 'true' : 'false',
+        pick: () => this.setState({ chip: this.state.chip === i ? null : i })
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>
