@@ -478,12 +478,11 @@ def main() -> None:
             "tests",
             "python",
             "-c",
-            "from app.config import Settings; from app.db import create_database_engine; "
-            "from alembic.migration import MigrationContext; "
+            "from app.config import Settings; "
+            "from app.db import create_database_engine, is_database_ready; "
             "engine = create_database_engine(Settings.from_env()); "
-            "connection = engine.connect(); "
-            "assert MigrationContext.configure(connection).get_current_heads() "
-            "== ('0004_auth_access',); connection.close(); engine.dispose()",
+            "assert is_database_ready(engine), 'Persisted database must remain at Alembic head'; "
+            "engine.dispose()",
         )
         compose("up", "-d", "--wait", "--wait-timeout", "180", "api")
         await_ready(api_url())
