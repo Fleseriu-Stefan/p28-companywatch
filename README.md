@@ -226,7 +226,7 @@ a reporni API-ul; nu modifica manual revizia ca să maschezi eroarea.
 | `backend/app/` | FastAPI, configurare, conectare SQL și health |
 | `backend/migrations/` | Istoricul Alembic |
 | `backend/tests/` | Teste unitare și integrare |
-| `frontend/` | React/TypeScript/Vite, fără UI |
+| `frontend/` | Dashboard React/TypeScript/Vite, servit static prin Caddy |
 | `compose.yaml` | Servicii și unelte Docker |
 | `scripts/verify.py` | Verificare izolată completă |
 | `docs/agents/` | [Arhitectura M1 și M2](docs/agents/ARCHITECTURE.md), decizii, contracte, patterns și întrebări |

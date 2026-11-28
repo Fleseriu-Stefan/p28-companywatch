@@ -30,6 +30,13 @@ draft2_review:
   review_widths: [360, 768, 1440]
   themes: [light, dark]
   states: [empty, loading, error, success, long-text]
+  implementation:
+    status: implemented
+    captures: screens/dashboard-unit-1/
+    entry: ../../frontend/src/main.tsx
+    sources:
+      start_results: ../../frontend/src/Registry.tsx
+      company_history: ../../frontend/src/CompanyPage.tsx
   screens:
     - id: DS-CW-registru
       screen: start

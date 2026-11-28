@@ -62,6 +62,17 @@ class CompanyPage(BaseModel):
     next_cursor: str | None
 
 
+class WebCompanyPage(CompanyPage):
+    total: int | None
+
+
+class CompanyFilters(BaseModel):
+    version_id: str
+    legal_forms: list[str]
+    counties: list[str]
+    localities: list[str]
+
+
 class ObservedCompany(BaseModel):
     status: Literal["present", "absent", "unavailable"]
     version_id: str | None = None
@@ -84,6 +95,18 @@ class DiffPage(BaseModel):
     current_version_id: str
     items: list[DiffRow]
     next_cursor: str | None
+
+
+class DiffCounts(BaseModel):
+    previous_version_id: str
+    current_version_id: str
+    added: int
+    removed: int
+    modified: int
+
+
+class LatestDiff(BaseModel):
+    comparison: DiffCounts | None
 
 
 class LegalFormCount(BaseModel):

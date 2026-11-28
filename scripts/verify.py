@@ -176,6 +176,21 @@ def verify_proxy(compose):
     services = production["services"]
     caddy = services["caddy"]
     with tempfile.TemporaryDirectory(prefix="companywatch-proxy-") as temp:
+        static = Path(temp) / "dist"
+        subprocess.run(
+            [
+                "docker",
+                "build",
+                "--target",
+                "static",
+                "--output",
+                f"type=local,dest={static}",
+                "./frontend",
+            ],
+            cwd=ROOT,
+            timeout=300,
+            check=True,
+        )
         config = Path(temp) / "Caddyfile"
         deployed = (ROOT / "deploy/Caddyfile").read_text()
         config.write_text(":8080 {\n" + deployed.split("\n", 1)[1])
@@ -190,7 +205,10 @@ def verify_proxy(compose):
                         },
                         "caddy": {
                             "image": caddy["image"],
-                            "volumes": [f"{config}:/etc/caddy/Caddyfile:ro"],
+                            "volumes": [
+                                f"{config}:/etc/caddy/Caddyfile:ro",
+                                f"{static}:/srv:ro",
+                            ],
                             "networks": caddy["networks"],
                         },
                         "tests": {"networks": ["default", "ingress"]},
@@ -219,6 +237,7 @@ def verify_proxy(compose):
                 "python",
                 "-c",
                 dedent("""
+                    import re
                     import socket
                     import sys
                     import time
@@ -235,6 +254,20 @@ def verify_proxy(compose):
                             if attempt == 9:
                                 raise
                             time.sleep(1)
+                    base = "http://caddy:8080"
+                    with urllib.request.urlopen(base + "/") as response:
+                        index = response.read()
+                        assert response.headers.get_content_type() == "text/html"
+                    script = re.search(rb'src="(/assets/[^"]+[.]js)"', index)[1].decode()
+                    with urllib.request.urlopen(base + script) as response:
+                        content_type = response.headers.get_content_type()
+                        assert content_type in {"application/javascript", "text/javascript"}
+                        assert response.read()
+                    for path in ("/rezultate", "/firma/ROONRC.J01%2F1%2F2020"):
+                        with urllib.request.urlopen(base + path) as response:
+                            assert response.read() == index
+                    with urllib.request.urlopen(base + "/docs") as response:
+                        assert b"Swagger UI" in response.read()
                     second = datetime.now(UTC).second
                     if second >= 50:
                         time.sleep(61 - second)
@@ -260,6 +293,7 @@ def verify_proxy(compose):
                 "python",
                 "-c",
                 dedent("""
+                    import json
                     import sys
                     import urllib.request
 
@@ -268,6 +302,9 @@ def verify_proxy(compose):
                         request = urllib.request.Request(url, headers={"X-Forwarded-For": peer})
                         with urllib.request.urlopen(request, timeout=10) as response:
                             assert response.status == 200
+                    history = proxied.removesuffix("/versions") + "/companies/ROONRC.J01%2F1%2F2020"
+                    with urllib.request.urlopen(history + "?as_of=1900-01-01") as response:
+                        assert json.load(response)["status"] == "unavailable"
                 """),
                 "http://caddy:8080" + path,
                 "http://127.0.0.1:8000" + path,
@@ -275,7 +312,7 @@ def verify_proxy(compose):
                 extra_file=override,
             )
             print(
-                "Caddy client IP, isolated peer buckets and direct-header rejection: OK",
+                "Caddy static dashboard, API proxy and isolated client rate limits: OK",
                 flush=True,
             )
         finally:

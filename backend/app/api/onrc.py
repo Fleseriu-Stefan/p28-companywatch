@@ -14,36 +14,43 @@ from app.api.onrc_models import (
     AggregatesResponse,
     ChangeType,
     Company,
+    CompanyFilters,
     CompanyPage,
     CountyCount,
+    DiffCounts,
     DiffPage,
     DiffRow,
     EditionQuality,
+    LatestDiff,
     LegalFormCount,
     ObservedCompany,
     PublishedVersion,
     QualityCounts,
     VersionsResponse,
+    WebCompanyPage,
 )
+from app.etl.diff import comparison, count_changes
 from app.etl.errors import ETLError
+from app.etl.models import companies
 from app.etl.service import Pipeline, digest_json
 
 ETAG_HEADER = {"ETag": {"schema": {"type": "string"}, "description": "Response validator."}}
-router = APIRouter(
-    tags=["Published ONRC data"],
-    responses={
-        200: {"headers": ETAG_HEADER},
-        304: {"description": "Representation unchanged.", "headers": ETAG_HEADER},
-        404: {"description": "Published version is unavailable."},
-        503: {"description": "Published data is temporarily unavailable."},
-    },
-)
+ONRC_RESPONSES = {
+    200: {"headers": ETAG_HEADER},
+    304: {"description": "Representation unchanged.", "headers": ETAG_HEADER},
+    404: {"description": "Published version is unavailable."},
+    503: {"description": "Published data is temporarily unavailable."},
+}
+router = APIRouter()
+external_router = APIRouter()
+web_router = APIRouter()
 ENTITY_TAG = re.compile(r'(?:W/)?"[\x21\x23-\x7e\x80-\xff]*"')
 IfNoneMatch = Annotated[
     str | None, Header(alias="If-None-Match", description="Cached ETag for conditional GET.")
 ]
 PageLimit = Annotated[int, Query(ge=1, le=200)]
 CursorParam = Annotated[str | None, Query(max_length=16384, description="Opaque next_cursor.")]
+EuidParam = Annotated[str | None, Query(min_length=1, max_length=255)]
 
 
 class SearchParams(BaseModel):
@@ -57,6 +64,11 @@ class SearchParams(BaseModel):
     version: UUID | None = None
     limit: int = Field(50, ge=1, le=200)
     cursor: str | None = Field(None, max_length=16384, description="Opaque next_cursor.")
+
+
+class WebSearchParams(SearchParams):
+    sort: Literal["name", "registration_date", "cui_asc", "cui_desc"] = "name"
+    include_total: bool = False
 
 
 class PageCursor(BaseModel):
@@ -126,7 +138,7 @@ def list_versions(
     return conditional(request, response, if_none_match, VersionsResponse(items=items), current)
 
 
-@router.get("/companies", response_model=CompanyPage)
+@external_router.get("/companies", response_model=CompanyPage)
 def list_companies(
     request: Request,
     database: Database,
@@ -135,8 +147,35 @@ def list_companies(
     if_none_match: IfNoneMatch = None,
 ):
     """Search a published snapshot. Repeat the same query settings with next_cursor."""
-    scope = digest_json(["companies", query.model_dump(mode="json", exclude={"cursor"})])
+    return search_page(request, database, response, query, if_none_match)
+
+
+@web_router.get("/companies", response_model=WebCompanyPage | CompanyPage)
+def search_web(
+    request: Request,
+    database: Database,
+    response: Response,
+    query: Annotated[WebSearchParams, Query()],
+    if_none_match: IfNoneMatch = None,
+):
+    """Search published companies with an optional exact first-page total."""
+    return search_page(
+        request, database, response, query, if_none_match, include_total=query.include_total
+    )
+
+
+def search_page(request, database, response, query, if_none_match, *, include_total=False):
+    scope = digest_json(
+        ["companies", query.model_dump(mode="json", exclude={"cursor", "include_total"})]
+    )
     cursor = decode_cursor(query.cursor, scope)
+    if (
+        cursor
+        and query.sort in {"cui_asc", "cui_desc"}
+        and cursor.sort_value is not None
+        and not re.fullmatch(r"[0-9]{1,64}", cursor.sort_value)
+    ):
+        raise HTTPException(422, "Invalid cursor for this query.")
     explicit = str(query.version) if query.version else None
     if cursor and explicit and str(cursor.version_id) != explicit:
         raise HTTPException(422, "Invalid cursor for this version.")
@@ -144,20 +183,51 @@ def list_companies(
     version = str(cursor.version_id) if cursor else explicit or current
     if not version or queries.get_version(database, version) is None:
         raise HTTPException(404, "Published version is unavailable.")
-    rows = database.execute(queries.company_search(version, query, cursor)).mappings().all()
+    selection = queries.company_selection(version, query)
+    rows = database.execute(queries.company_search(selection, query, cursor)).mappings().all()
     page = rows[: query.limit]
     next_cursor = None
     if len(rows) > query.limit:
         last = page[-1]
         next_cursor = PageCursor(
-            scope=scope, version_id=version, euid=last["euid"], sort_value=last["sort_value"]
+            scope=scope,
+            version_id=version,
+            euid=last["euid"],
+            sort_value=str(last["sort_value"]) if last["sort_value"] is not None else None,
         ).encode()
-    body = CompanyPage(
+    payload = dict(
         version_id=version,
         items=[Company.model_validate(item) for item in page],
         next_cursor=next_cursor,
     )
+    if include_total:
+        body = WebCompanyPage(
+            **payload, total=queries.company_total(database, selection) if cursor is None else None
+        )
+    else:
+        body = CompanyPage(**payload)
     return conditional(request, response, if_none_match, body, current)
+
+
+@web_router.get("/company-filters", response_model=CompanyFilters)
+def company_filters(
+    request: Request,
+    database: Database,
+    response: Response,
+    version: UUID,
+    if_none_match: IfNoneMatch = None,
+):
+    """List the filter values present in one published version."""
+    version_id = str(version)
+    if queries.get_version(database, version_id) is None:
+        raise HTTPException(404, "Published version is unavailable.")
+    body = CompanyFilters(
+        version_id=version_id,
+        legal_forms=queries.company_filter_values(database, version_id, companies.c.legal_form),
+        counties=queries.company_filter_values(database, version_id, companies.c.county),
+        localities=queries.company_filter_values(database, version_id, companies.c.locality),
+    )
+    return conditional(request, response, if_none_match, body)
 
 
 @router.get("/companies/{euid:path}", response_model=ObservedCompany)
@@ -196,7 +266,7 @@ def company_history(
     return conditional(request, response, if_none_match, body, current)
 
 
-@router.get("/versions/{a}/diff/{b}", response_model=DiffPage)
+@external_router.get("/versions/{a}/diff/{b}", response_model=DiffPage)
 def version_diff(
     request: Request,
     response: Response,
@@ -208,7 +278,30 @@ def version_diff(
     if_none_match: IfNoneMatch = None,
 ):
     """Compare the first published version with the second in EUID order."""
-    scope = digest_json(["diff", str(a), str(b), change_type, limit])
+    return diff_page(request, response, a, b, change_type, cursor, limit, if_none_match)
+
+
+@web_router.get("/versions/{a}/diff/{b}", response_model=DiffPage)
+def version_diff_web(
+    request: Request,
+    response: Response,
+    a: UUID,
+    b: UUID,
+    change_type: ChangeType | None = None,
+    cursor: CursorParam = None,
+    limit: PageLimit = 50,
+    euid: EuidParam = None,
+    if_none_match: IfNoneMatch = None,
+):
+    """Read a published diff, optionally restricted to one exact EUID."""
+    return diff_page(request, response, a, b, change_type, cursor, limit, if_none_match, euid=euid)
+
+
+def diff_page(request, response, a, b, change_type, cursor, limit, if_none_match, *, euid=None):
+    scope_parts = ["diff", str(a), str(b), change_type, limit]
+    if euid is not None:
+        scope_parts.append(euid)
+    scope = digest_json(scope_parts)
     position = decode_cursor(cursor, scope)
     if position and position.version_id != b:
         raise HTTPException(422, "Invalid cursor for this version.")
@@ -220,6 +313,7 @@ def version_diff(
             after=position.euid if position else None,
             change_type=change_type,
             limit=limit + 1,
+            euid=euid,
         ) as changes:
             rows = list(changes)
     except ETLError as error:
@@ -239,6 +333,27 @@ def version_diff(
         next_cursor=next_cursor,
     )
     return conditional(request, response, if_none_match, body)
+
+
+@web_router.get("/diff/summary", response_model=LatestDiff)
+def latest_diff(
+    request: Request, database: Database, response: Response, if_none_match: IfNoneMatch = None
+):
+    """Summarize the current published version and its nearest earlier published edition."""
+    current_id = queries.current_version_id(database)
+    current = queries.get_version(database, current_id) if current_id else None
+    previous = queries.previous_version_id(database, current["edition"]) if current else None
+    summary = None
+    if previous:
+        added, removed, modified = count_changes(database, *comparison(previous, current_id))
+        summary = DiffCounts(
+            previous_version_id=previous,
+            current_version_id=current_id,
+            added=added,
+            removed=removed,
+            modified=modified,
+        )
+    return conditional(request, response, if_none_match, LatestDiff(comparison=summary), current_id)
 
 
 @router.get("/aggregates", response_model=AggregatesResponse)

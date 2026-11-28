@@ -1189,7 +1189,7 @@ class Pipeline:
 
         return compare(self.engine, old_id, new_id, allow_synthetic=self.allow_synthetic)
 
-    def diff_details(self, old_id, new_id, *, after=None, change_type=None, limit=None):
+    def diff_details(self, old_id, new_id, *, after=None, change_type=None, limit=None, euid=None):
         from app.etl.diff import compare_details
 
         return compare_details(
@@ -1200,4 +1200,5 @@ class Pipeline:
             after=after,
             change_type=change_type,
             limit=limit,
+            euid=euid,
         )

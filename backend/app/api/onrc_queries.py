@@ -1,4 +1,6 @@
-from sqlalchemy import Integer, Numeric, and_, func, or_, select
+from decimal import Decimal
+
+from sqlalchemy import Integer, Numeric, and_, case, func, or_, select
 
 from app.api.onrc_models import EditionSource, QualityCounts
 from app.etl.models import companies, publications, versions
@@ -62,6 +64,15 @@ def version_as_of(connection, edition):
     )
 
 
+def previous_version_id(connection, edition):
+    return connection.scalar(
+        select(versions.c.id)
+        .where(PUBLISHED, versions.c.edition < edition)
+        .order_by(versions.c.edition.desc(), versions.c.id.desc())
+        .limit(1)
+    )
+
+
 def next_edition(connection, edition):
     return connection.scalar(
         select(func.min(versions.c.edition)).where(PUBLISHED, versions.c.edition > edition)
@@ -78,18 +89,10 @@ def lookup_company(connection, version_id, euid):
     )
 
 
-def company_search(version_id, query, cursor):
+def company_selection(version_id, query):
     fields = companies.c
     name = fields.name.collate(NAME_COLLATION)
-    # ETL retains DD/MM/YYYY with an optional time. Sort on the calendar date.
-    date_key = func.date_format(
-        func.str_to_date(func.substring_index(fields.registration_date, " ", 1), "%d/%m/%Y"),
-        "%Y-%m-%d",
-    )
-    sort_key = name if query.sort == "name" else date_key
-    statement = select(companies, sort_key.label("sort_value")).where(
-        fields.version_id == version_id
-    )
+    statement = select(companies).where(fields.version_id == version_id)
     if query.name is not None:
         match = name.startswith if query.name_match == "prefix" else name.contains
         statement = statement.where(match(query.name, autoescape=True))
@@ -97,19 +100,55 @@ def company_search(version_id, query, cursor):
         value = getattr(query, column.name)
         if value is not None:
             statement = statement.where(column == value)
+    return statement
+
+
+def company_total(connection, selection):
+    return connection.scalar(selection.with_only_columns(func.count(), maintain_column_froms=True))
+
+
+def company_filter_values(connection, version_id, column):
+    return connection.scalars(
+        select(column)
+        .where(companies.c.version_id == version_id, column.is_not(None), column != "")
+        .distinct()
+        .order_by(column)
+    ).all()
+
+
+def company_search(selection, query, cursor):
+    fields = companies.c
+    numeric_cui = query.sort in {"cui_asc", "cui_desc"}
+    descending = query.sort == "cui_desc"
+    # ETL retains DD/MM/YYYY with an optional time. Sort on the calendar date.
+    if query.sort == "registration_date":
+        sort_key = func.date_format(
+            func.str_to_date(func.substring_index(fields.registration_date, " ", 1), "%d/%m/%Y"),
+            "%Y-%m-%d",
+        )
+    elif numeric_cui:
+        sort_key = case(
+            (fields.cui.regexp_match(r"^[0-9]*[1-9][0-9]*$"), fields.cui.cast(Numeric(64, 0)))
+        )
+    else:
+        sort_key = fields.name.collate(NAME_COLLATION)
+    statement = selection.add_columns(sort_key.label("sort_value"))
     if cursor:
         after_euid = fields.euid > cursor.euid
         if cursor.sort_value is None:
             statement = statement.where(sort_key.is_(None), after_euid)
         else:
+            value = Decimal(cursor.sort_value) if numeric_cui else cursor.sort_value
+            after_value = sort_key < value if descending else sort_key > value
             statement = statement.where(
                 or_(
-                    sort_key > cursor.sort_value,
-                    and_(sort_key == cursor.sort_value, after_euid),
+                    after_value,
+                    and_(sort_key == value, after_euid),
                     sort_key.is_(None),
                 )
             )
-    return statement.order_by(sort_key.is_(None), sort_key, fields.euid).limit(query.limit + 1)
+    direction = sort_key.desc() if descending else sort_key.asc()
+    return statement.order_by(sort_key.is_(None), direction, fields.euid).limit(query.limit + 1)
 
 
 def group_counts(connection, version_ids, *, by_county=False):

@@ -97,6 +97,7 @@ test "$(prod exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N
 gzip -dc "$dump" | prod exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot "$MYSQL_DATABASE"'
 prod pull caddy
 prod run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
+sudo docker build --target static --output type=local,dest=frontend/dist ./frontend
 prod up -d --build --wait --wait-timeout 180
 prod ps -a
 ```
@@ -109,6 +110,8 @@ must return HTTP 200 and `{"status":"ready"}`.
 ```bash
 base=https://companywatch-sf.austriaeast.cloudapp.azure.com
 curl -fsS "$base/health/ready"
+curl -fsS -o /dev/null "$base/"
+curl -fsS -o /dev/null "$base/rezultate"
 curl -fsS -o /dev/null "$base/docs"
 curl -fsS -o /dev/null "$base/openapi.json"
 ```
@@ -151,6 +154,7 @@ gzip -t "$backup"
 mv "$backup" "${backup%.part}"
 git pull --ff-only origin main
 prod pull db caddy
+sudo docker build --target static --output type=local,dest=frontend/dist ./frontend
 prod up -d --build --force-recreate --wait --wait-timeout 180
 ```
 

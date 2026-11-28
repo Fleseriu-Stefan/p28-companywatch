@@ -14,6 +14,7 @@ from app.etl.service import DATASET
 from app.main import create_app
 
 PREFIX = "/api/v1"
+WEB = "/api/web/v1"
 OCTOBER = "2026-10-19"
 NOVEMBER = "2026-11-04"
 
@@ -148,6 +149,126 @@ def publish(engine, version):
 def euids(response):
     assert response.status_code == 200, response.text
     return [item["euid"] for item in response.json()["items"]]
+
+
+@pytest.mark.integration
+def test_web_filter_choices_and_pinned_search_total(published_data, engine):
+    client, (old, new, review) = published_data
+    filters = WEB + "/company-filters"
+    assert client.get(filters, params={"version": review}).status_code == 404
+    choices = client.get(filters, params={"version": old})
+    assert choices.status_code == 200
+    assert choices.json() == {
+        "version_id": old,
+        "legal_forms": ["SRL"],
+        "counties": ["BV", "CJ"],
+        "localities": ["CENTRU"],
+    }
+
+    path = WEB + "/companies"
+    params = {
+        "county": "BV",
+        "locality": "CENTRU",
+        "legal_form": "SRL",
+        "limit": 2,
+        "include_total": True,
+    }
+    first = client.get(path, params=params)
+    assert euids(first) == ["ROONRC.D", "ROONRC.A"]
+    assert first.json()["total"] == 4
+    publish(engine, new)
+    next_page = client.get(path, params={**params, "cursor": first.json()["next_cursor"]})
+    assert euids(next_page) == ["ROONRC.B", "ROONRC.C"]
+    assert next_page.json()["version_id"] == old
+    assert next_page.json()["total"] is None
+    assert client.get(path, params=params).json()["total"] == 3
+    assert client.get(path, params={**params, "locality": "UNAVAILABLE"}).json()["total"] == 0
+    assert "total" not in client.get(PREFIX + "/companies").json()
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize(
+    ("sort", "expected"),
+    [
+        ("cui_asc", ["ROONRC.A", "ROONRC.B", "ROONRC.C", "ROONRC.D", "ROONRC.E"]),
+        ("cui_desc", ["ROONRC.C", "ROONRC.A", "ROONRC.B", "ROONRC.D", "ROONRC.E"]),
+    ],
+)
+def test_web_cui_order_is_numeric_and_cursor_handles_ties(published_data, engine, sort, expected):
+    client, (old, _, _) = published_data
+    with engine.begin() as connection:
+        for euid, cui in (
+            ("ROONRC.A", "2"),
+            ("ROONRC.B", "002"),
+            ("ROONRC.C", "100"),
+            ("ROONRC.D", "0"),
+        ):
+            connection.execute(
+                update(companies)
+                .where(companies.c.version_id == old, companies.c.euid == euid)
+                .values(cui=cui)
+            )
+    params = {"version": old, "sort": sort, "limit": 1}
+    path = WEB + "/companies"
+    actual = []
+    while len(actual) < 5:
+        page = client.get(path, params=params)
+        actual.extend(euids(page))
+        cursor = page.json()["next_cursor"]
+        if cursor is None:
+            break
+        params["cursor"] = cursor
+    assert actual == expected
+    assert cursor is None
+
+
+@pytest.mark.integration
+def test_web_diff_for_one_exact_euid(published_data, engine):
+    client, (old, new, review) = published_data
+    publish(engine, new)
+    name = "ROONRC.J01/4/2020"
+    with engine.begin() as connection:
+        connection.execute(
+            update(companies)
+            .where(companies.c.version_id == old, companies.c.euid == "ROONRC.D")
+            .values(euid=name)
+        )
+    path = f"{WEB}/versions/{old}/diff/{new}"
+    removed = client.get(path, params={"euid": name})
+    assert euids(removed) == [name]
+    assert removed.json()["items"][0]["change_type"] == "removed"
+    assert removed.json()["next_cursor"] is None
+    assert euids(client.get(path, params={"euid": name.lower()})) == []
+    modified = client.get(path, params={"euid": "ROONRC.A"})
+    assert euids(modified) == ["ROONRC.A"]
+    assert modified.json()["items"][0]["changed_fields"] == ["name"]
+    assert (
+        client.get(f"{WEB}/versions/{old}/diff/{review}", params={"euid": name}).status_code == 404
+    )
+    cursor = client.get(path, params={"limit": 1}).json()["next_cursor"]
+    assert client.get(path, params={"euid": name, "limit": 1, "cursor": cursor}).status_code == 422
+
+
+@pytest.mark.integration
+def test_web_diff_summary_uses_current_and_previous_published_editions(published_data, engine):
+    client, (old, new, _) = published_data
+    path = WEB + "/diff/summary"
+    first = client.get(path)
+    assert first.status_code == 200
+    assert first.json() == {"comparison": None}
+    publish(engine, new)
+    response = client.get(path, headers={"If-None-Match": first.headers["ETag"]})
+    assert response.status_code == 200
+    assert response.json() == {
+        "comparison": {
+            "previous_version_id": old,
+            "current_version_id": new,
+            "added": 1,
+            "removed": 1,
+            "modified": 1,
+        }
+    }
+    assert client.get(path, headers={"If-None-Match": response.headers["ETag"]}).status_code == 304
 
 
 @pytest.mark.integration

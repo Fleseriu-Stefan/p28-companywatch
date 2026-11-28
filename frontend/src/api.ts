@@ -1,0 +1,117 @@
+import { useEffect, useState } from 'react';
+
+export type Source = { url: string; license: string };
+export type Edition = {
+  version_id: string;
+  edition: string;
+  source: Source;
+  counts: { accepted_records: number | null };
+  current: boolean;
+};
+export type Company = {
+  euid: string;
+  cui: string | null;
+  registration: string | null;
+  name: string | null;
+  legal_form: string | null;
+  county: string | null;
+  locality: string | null;
+  registration_date: string | null;
+};
+export type Choices = {
+  version_id: string;
+  legal_forms: string[];
+  counties: string[];
+  localities: string[];
+};
+export type Page = { version_id: string; total: number | null; items: Company[]; next_cursor: string | null };
+export type Observed = {
+  status: 'present' | 'absent' | 'unavailable';
+  version_id: string | null;
+  source: Source | null;
+  valid_from: string | null;
+  valid_to: string | null;
+  company: Company | null;
+};
+export type DiffRow = {
+  change_type: 'added' | 'removed' | 'modified' | 'unchanged';
+  previous: Company | null;
+  current: Company | null;
+  changed_fields: string[];
+};
+export type DiffSummary = {
+  previous_version_id: string;
+  current_version_id: string;
+  added: number;
+  removed: number;
+  modified: number;
+};
+
+export class ApiError extends Error {
+  constructor(public status: number, public retryAt: number) {
+    super('Cererea către CompanyWatch a eșuat.');
+  }
+}
+
+export function endpoint(path: string, values: Record<string, string | undefined> = {}) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(values)) {
+    if (value) search.set(key, value);
+  }
+  return search.size ? `${path}?${search}` : path;
+}
+
+export function safeSource(url: string) {
+  try {
+    const parsed = new URL(url);
+    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await fetch('/api/web/v1' + path, { signal });
+  if (!response.ok) {
+    const delay = response.status === 429 ? Number(response.headers.get('Retry-After')) || 0 : 0;
+    throw new ApiError(response.status, Date.now() + delay * 1000);
+  }
+  return response.json() as Promise<T>;
+}
+
+export type Load<T> =
+  | { state: 'loading' }
+  | { state: 'success'; data: T }
+  | { state: 'error'; error: unknown };
+
+export function useRead<T>(path: string | null, wait = 0) {
+  const [attempt, setAttempt] = useState(0);
+  const key = `${path}#${attempt}`;
+  const [response, setResponse] = useState<{ key: string; value: Load<T> }>();
+  useEffect(() => {
+    if (!path) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      read<T>(path, controller.signal).then(
+        data => {
+          if (!controller.signal.aborted) setResponse({ key, value: { state: 'success', data } });
+        },
+        error => {
+          if (!controller.signal.aborted) setResponse({ key, value: { state: 'error', error } });
+        },
+      );
+    }, wait);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [key, path, wait]);
+  const load: Load<T> = response?.key === key ? response.value : { state: 'loading' };
+  return { load, retry: () => setAttempt(value => value + 1) };
+}
+
+const dateFormat = new Intl.DateTimeFormat('ro-RO', { timeZone: 'UTC', dateStyle: 'short' });
+export const numberFormat = new Intl.NumberFormat('ro-RO');
+export function formatDate(date: string | null) {
+  return date ? dateFormat.format(new Date(date + 'T00:00:00Z')) : 'Indisponibil';
+}

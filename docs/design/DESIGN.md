@@ -503,6 +503,14 @@ Chromium are nevoie de bibliotecile NSS și NSPR ale sistemului.
 node docs/design/mocks/registrul-onrc-draft2/capture.mjs /tmp/companywatch-draft2-tools
 ```
 
+Pentru [capturile aplicației React](screens/dashboard-unit-1/), porniți Caddy
+cu buildul static și rulați verificarea Chromium cu adresa lui. Verificarea
+folosește răspunsuri API controlate cu date de test.
+
+```sh
+node frontend/tests/dashboard.mjs http://127.0.0.1:8080 /tmp/companywatch-draft2-tools docs/design/screens/dashboard-unit-1
+```
+
 Fonturile mockului sunt locale, cu licențele OFL în directorul `fonts`.
 Datele și acțiunile prototipului sunt exemple de revizuire. Cifrele produsului
 vor proveni din contractele web aprobate.
