@@ -15,12 +15,29 @@ from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from app.etl.errors import ETLError
-from app.etl.models import attempts, companies, publications, staging, versions
+from app.etl.models import attempts, companies, publications, staging, version_schemas, versions
 from app.etl.parser import classify, project, records
-from app.etl.source import HEADER, LEGAL_FORMS, PROFILE_VERSION, RETAINED, SOURCES
+from app.etl.schema import (
+    BASE_SCHEMA,
+    SOURCE_FIELDS,
+    inspect_schema,
+    schema_changes,
+    suggest_mapping,
+    validate_mapping,
+)
+from app.etl.source import (
+    HEADER,
+    LEGAL_FORMS,
+    PROFILE_VERSION,
+    RETAINED,
+    SOURCES,
+    Source,
+    later_source,
+)
 from app.etl.subset import SUBSET_MINIMUM, SUBSET_PROFILE, selected, validate_calibration
 
 DATASET = "onrc-firme-pj"
+SCHEMA_REVIEW_PROFILE = "onrc-pj-schema-v1"
 FIELDS = tuple(RETAINED.values())
 QUALITY_FORMAT = 1
 SUBSET_QUALITY_FORMAT = 2
@@ -256,7 +273,16 @@ def clear_retry_rows(connection, lock_name, version_id, *, attempt_id=None, phas
 
 
 def record_ingest_outcome(
-    connection, lock_name, version_id, attempt_id, report, *, prepared_hash=None, failure_code=None
+    connection,
+    lock_name,
+    version_id,
+    attempt_id,
+    report,
+    *,
+    prepared_hash=None,
+    failure_code=None,
+    source_schema=None,
+    mapping=None,
 ):
     failed = failure_code is not None
     with ingest_transaction(connection, lock_name, terminal=True):
@@ -292,6 +318,34 @@ def record_ingest_outcome(
                 .values(state="failed" if failed else "ready", failure_code=failure_code)
             )
 
+            # A failed revalidation can be corrected and approved again.
+            connection.execute(
+                update(version_schemas)
+                .where(
+                    version_schemas.c.version_id == version_id,
+                    version_schemas.c.schema_state == "queued",
+                )
+                .values(
+                    schema_state="pending" if failed else "validated",
+                    **(
+                        {"approved_at": None, "revision": version_schemas.c.revision + 1}
+                        if failed
+                        else {}
+                    ),
+                )
+            )
+            if not failed:
+                baseline = mysql_insert(version_schemas).values(
+                    version_id=version_id,
+                    schema=source_schema if source_schema is not None else BASE_SCHEMA,
+                    mapping=mapping if mapping is not None else SOURCE_FIELDS,
+                    changes={},
+                    candidates={},
+                    schema_state="validated",
+                    revision=0,
+                )
+                connection.execute(baseline.on_duplicate_key_update(version_id=version_id))
+
 
 class Pipeline:
     def __init__(self, engine, *, minimum_rows=100000, allow_synthetic=False):
@@ -299,10 +353,83 @@ class Pipeline:
         self.minimum_rows = minimum_rows
         self.allow_synthetic = allow_synthetic
 
+    def stage(self, path, source, *, transfer=None):
+        return self._import(path, source, transfer=transfer, review_schema=True)
+
     def ingest(self, path, source, *, transfer=None, calibration=None):
+        return self._import(path, source, transfer=transfer, calibration=calibration)
+
+    def revalidation_input(self, version_id):
+        with self.engine.connect() as connection:
+            version = (
+                connection.execute(
+                    select(versions, version_schemas.c.schema_state)
+                    .join(version_schemas)
+                    .where(versions.c.id == version_id)
+                )
+                .mappings()
+                .one_or_none()
+            )
+        if (
+            version is None
+            or version["profile"] != SCHEMA_REVIEW_PROFILE
+            or version["schema_state"] != "queued"
+            or (version["source_kind"] == "synthetic" and not self.allow_synthetic)
+        ):
+            raise ETLError("schema_revalidation_not_queued")
+        source = Source(
+            version["edition"],
+            version["manifest"]["package_id"],
+            version["resource_id"],
+            version["manifest"]["declared_bytes"],
+            version["source_kind"],
+        )
+        return source, version["sha256"]
+
+    def revalidate(self, version_id, path):
+        source, sha256 = self.revalidation_input(version_id)
+        return self._import(path, source, review_schema=True, revalidation=(version_id, sha256))
+
+    def _published_calibration(self):
+        with self.engine.connect() as connection:
+            seed = (
+                connection.execute(
+                    select(versions)
+                    .where(
+                        versions.c.source_kind == "real",
+                        versions.c.profile == SUBSET_PROFILE,
+                        versions.c.state == "published",
+                    )
+                    .order_by(versions.c.edition.desc(), versions.c.id.desc())
+                    .limit(1)
+                )
+                .mappings()
+                .one_or_none()
+            )
+        if seed is None or self._validate_seal(seed, verify_data=False) != seed["approval"]:
+            raise ETLError("published_calibration_required")
+        return seed["manifest"]["subset"]
+
+    def _import(
+        self,
+        path,
+        source,
+        *,
+        transfer=None,
+        calibration=None,
+        review_schema=False,
+        revalidation=None,
+    ):
         threshold = None
         profile = PROFILE_VERSION
-        if source.kind == "real":
+        if review_schema:
+            profile = SCHEMA_REVIEW_PROFILE
+            if source.kind == "real":
+                if later_source(source.edition, source.package_id, source.resource_id) != source:
+                    raise ETLError("source_not_approved")
+                calibration = self._published_calibration()
+                threshold = validate_calibration(calibration)
+        elif source.kind == "real":
             if SOURCES.get(source.edition) != source:
                 raise ETLError("source_not_approved")
             if calibration is None:
@@ -310,7 +437,12 @@ class Pipeline:
             threshold = validate_calibration(calibration)
             profile = SUBSET_PROFILE
         sha256 = file_hash(path)
-        if threshold is not None and calibration["editions"][source.edition]["sha256"] != sha256:
+        if revalidation is not None and sha256 != revalidation[1]:
+            raise ETLError("hash_mismatch")
+        if (
+            profile == SUBSET_PROFILE
+            and calibration["editions"][source.edition]["sha256"] != sha256
+        ):
             raise ETLError("calibration_source_changed")
         lock_name = digest_json(
             [self.engine.url.database, source.kind, source.resource_id, profile, sha256]
@@ -342,6 +474,7 @@ class Pipeline:
                         calibration=calibration,
                         threshold=threshold,
                         profile=profile,
+                        revalidation_id=revalidation[0] if revalidation is not None else None,
                     )
                 finally:
                     if not connection.invalidated:
@@ -370,6 +503,7 @@ class Pipeline:
         calibration,
         threshold,
         profile,
+        revalidation_id,
     ):
         if source.kind not in {"real", "synthetic"}:
             raise ETLError("source_kind_invalid")
@@ -391,6 +525,8 @@ class Pipeline:
         if threshold is not None:
             manifest["subset"] = calibration
             schema_hash = digest_json([SCHEMA_HASH, profile, calibration["rule"], threshold])
+        review_schema = profile == SCHEMA_REVIEW_PROFILE
+        source_schema = mapping = None
         identity = (
             versions.c.source_kind == source.kind,
             versions.c.resource_id == source.resource_id,
@@ -399,8 +535,10 @@ class Pipeline:
         )
         with ingest_transaction(connection, lock_name):
             # Serialize the first calibration binding across the two edition-specific locks.
-            current_version = lock_publication_pointer(connection, exclusive=threshold is not None)
-            if threshold is not None:
+            current_version = lock_publication_pointer(
+                connection, exclusive=profile == SUBSET_PROFILE
+            )
+            if profile == SUBSET_PROFILE:
                 frozen = connection.scalar(
                     select(versions.c.manifest)
                     .where(versions.c.source_kind == "real", versions.c.profile == profile)
@@ -432,13 +570,104 @@ class Pipeline:
                     .one()
                 )
             version_id = version["id"]
+            if review_schema:
+                if (
+                    version["edition"] != source.edition
+                    or version["manifest"]["package_id"] != source.package_id
+                ):
+                    raise ETLError("source_identity_changed")
+                schema_record = (
+                    connection.execute(
+                        select(version_schemas)
+                        .where(version_schemas.c.version_id == version_id)
+                        .with_for_update()
+                    )
+                    .mappings()
+                    .one_or_none()
+                )
+                if (
+                    revalidation_id is None
+                    and schema_record is not None
+                    and schema_record["schema_state"] in {"pending", "queued"}
+                ):
+                    return version_id
+                if revalidation_id is not None:
+                    if (
+                        version_id != revalidation_id
+                        or schema_record is None
+                        or schema_record["schema_state"] != "queued"
+                    ):
+                        raise ETLError("schema_revalidation_not_queued")
+                    if threshold is not None and version["manifest"].get("subset") != calibration:
+                        raise ETLError("schema_revalidation_input_changed")
+                    manifest = dict(version["manifest"])
+
+                if version["state"] not in {"review", "approved", "published"}:
+                    previous = (
+                        connection.execute(
+                            select(version_schemas.c.schema, version_schemas.c.mapping)
+                            .join(versions)
+                            .where(
+                                versions.c.source_kind == source.kind,
+                                version_schemas.c.schema_state == "validated",
+                                version_schemas.c.approved_at.is_not(None),
+                            )
+                            .order_by(version_schemas.c.approved_at.desc(), versions.c.id.desc())
+                            .limit(1)
+                        )
+                        .mappings()
+                        .one_or_none()
+                    )
+                    old_schema, old_mapping = (
+                        (previous["schema"], previous["mapping"])
+                        if previous is not None
+                        else (BASE_SCHEMA, SOURCE_FIELDS)
+                    )
+                    source_schema = inspect_schema(path, old_schema)
+                    if revalidation_id is not None:
+                        if source_schema != schema_record["schema"]:
+                            raise ETLError("schema_revalidation_input_changed")
+                        mapping = schema_record["mapping"]
+                    elif source_schema != old_schema:
+                        mapping, candidates = suggest_mapping(source_schema["columns"], old_mapping)
+                        connection.execute(
+                            insert(version_schemas).values(
+                                version_id=version_id,
+                                schema=source_schema,
+                                mapping=mapping,
+                                changes=schema_changes(
+                                    old_schema, source_schema, old_mapping, mapping
+                                ),
+                                candidates=candidates,
+                                schema_state="pending",
+                                revision=0,
+                            )
+                        )
+                        connection.execute(
+                            update(versions)
+                            .where(versions.c.id == version_id)
+                            .values(state="schema_review", manifest=manifest)
+                        )
+                        return version_id
+                    else:
+                        mapping = old_mapping
+                    validate_mapping(mapping, source_schema["columns"], complete=True)
+                    manifest.update(source_schema=source_schema, canonical_mapping=mapping)
+                    schema_hash = digest_json([schema_hash, source_schema, mapping])
+                    connection.execute(
+                        update(versions)
+                        .where(versions.c.id == version_id)
+                        .values(schema_hash=schema_hash, manifest=manifest)
+                    )
+
             reused = candidate != version_id and version["state"] in {
                 "review",
                 "approved",
                 "published",
             }
             if not reused and (
-                version["state"] not in {"loading", "failed"} or current_version == version_id
+                version["state"] not in {"loading", "failed", "schema_review"}
+                or current_version == version_id
             ):
                 raise ETLError("retry_cleanup_not_allowed")
             if candidate != version_id and not reused:
@@ -485,7 +714,12 @@ class Pipeline:
         examples, batch = [], []
         clearing_staging = False
         try:
-            for ordinal, row in records(path):
+            stream = (
+                records(path, schema=source_schema, mapping=mapping)
+                if review_schema
+                else records(path)
+            )
+            for ordinal, row in stream:
                 counters["source_records"] += 1
                 form = row["FORMA_JURIDICA"]
                 bucket = form if form in LEGAL_FORMS else "other" if form.strip() else "missing"
@@ -615,7 +849,7 @@ class Pipeline:
                     "schema_hash": schema_hash,
                     "profile": profile,
                 }
-                if threshold is not None:
+                if profile == SUBSET_PROFILE:
                     evidence = calibration["editions"][source.edition]
                     if any(
                         counters[key] != evidence[key]
@@ -626,6 +860,7 @@ class Pipeline:
                         )
                     ):
                         raise ETLError("calibration_counts_changed")
+                if threshold is not None:
                     report.update(
                         quality_format=SUBSET_QUALITY_FORMAT,
                         minimum_records=max(SUBSET_MINIMUM, self.minimum_rows),
@@ -674,7 +909,13 @@ class Pipeline:
             raise ETLError(code) from None
         # A missing commit acknowledgment must never route back through failure cleanup.
         record_ingest_outcome(
-            connection, lock_name, version_id, attempt_id, report, prepared_hash=prepared_hash
+            connection,
+            lock_name,
+            version_id,
+            attempt_id,
+            report,
+            prepared_hash=prepared_hash,
+            **({"source_schema": source_schema, "mapping": mapping} if review_schema else {}),
         )
         return version_id
 
@@ -700,6 +941,88 @@ class Pipeline:
         if expected_rows is not None and row_count != expected_rows:
             raise ETLError("quality_totals_mismatch")
         return digest.hexdigest()
+
+    def schema_review(self, version_id):
+        with self.engine.connect() as connection:
+            result = (
+                connection.execute(
+                    select(version_schemas, versions.c.edition)
+                    .join(versions)
+                    .where(version_schemas.c.version_id == version_id, self._schema_source_kind())
+                )
+                .mappings()
+                .one_or_none()
+            )
+        if result is None:
+            raise ETLError("schema_review_not_found")
+        return dict(result)
+
+    def pending_schema_reviews(self):
+        with self.engine.connect() as connection:
+            rows = (
+                connection.execute(
+                    select(version_schemas, versions.c.edition)
+                    .join(versions)
+                    .where(
+                        version_schemas.c.schema_state.in_(("pending", "queued")),
+                        self._schema_source_kind(),
+                    )
+                    .order_by(versions.c.edition, version_schemas.c.version_id)
+                )
+                .mappings()
+                .all()
+            )
+        return [dict(row) for row in rows]
+
+    def _schema_source_kind(self):
+        kinds = ("real", "synthetic") if self.allow_synthetic else ("real",)
+        return versions.c.source_kind.in_(kinds)
+
+    def edit_schema_mapping(self, version_id, revision, mapping):
+        return self._update_schema_mapping(version_id, revision, mapping)
+
+    def approve_schema_mapping(self, version_id, revision):
+        self._update_schema_mapping(version_id, revision, None)
+
+    def _update_schema_mapping(self, version_id, revision, mapping):
+        with self.engine.begin() as connection:
+            # Keep the same version-before-schema lock order as ingestion.
+            version = connection.execute(
+                select(versions.c.id, versions.c.edition)
+                .where(versions.c.id == version_id, self._schema_source_kind())
+                .with_for_update()
+            ).one_or_none()
+            if version is None:
+                raise ETLError("schema_review_not_pending")
+            record = (
+                connection.execute(
+                    select(version_schemas)
+                    .where(version_schemas.c.version_id == version.id)
+                    .with_for_update()
+                )
+                .mappings()
+                .one_or_none()
+            )
+            if record is None or record["schema_state"] != "pending":
+                raise ETLError("schema_review_not_pending")
+            if revision != record["revision"]:
+                raise ETLError("schema_revision_changed")
+            columns = record["schema"]["columns"]
+            if mapping is None:
+                validate_mapping(record["mapping"], columns, complete=True)
+                values = {
+                    "schema_state": "queued",
+                    "approved_at": datetime.now(UTC).replace(tzinfo=None),
+                }
+            else:
+                validate_mapping(mapping, columns)
+                values = {"mapping": mapping, "revision": revision + 1}
+            connection.execute(
+                update(version_schemas)
+                .where(version_schemas.c.version_id == version_id)
+                .values(**values)
+            )
+        return {**record, "edition": version.edition, **values}
 
     def report(self, version_id):
         with self.engine.connect() as connection:
@@ -765,7 +1088,11 @@ class Pipeline:
             raise ETLError("report_changed")
         minimum = report["minimum_records"]
         if version["source_kind"] == "real":
-            floor = SUBSET_MINIMUM if version["profile"] == SUBSET_PROFILE else 100_000
+            floor = (
+                SUBSET_MINIMUM
+                if version["profile"] in {SUBSET_PROFILE, SCHEMA_REVIEW_PROFILE}
+                else 100_000
+            )
             minimum = max(floor, minimum)
         if not report["full_file_validated"] or report["accepted_records"] < minimum:
             raise ETLError("insufficient_records")

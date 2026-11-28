@@ -12,6 +12,7 @@
 - PATTERN-004 · Restore a published snapshot database before startup · candidate
 - PATTERN-005 · Resume an atomic MySQL index migration · candidate
 - PATTERN-006 · Atomic admission under a key row lock · candidate
+- PATTERN-007 · Versioned approval for deferred ETL revalidation · candidate
 
 ---
 
@@ -59,3 +60,11 @@ No application patterns are approved for replication.
   counters. Update both counters in the same transaction after both checks pass.
   Reuse the key row lock for revocation so admission and revocation serialize.
 - **Example:** `backend/app/auth/limits.py` and `backend/tests/test_api_access.py`.
+
+## PATTERN-007 · Versioned approval for deferred ETL revalidation
+- **Status:** candidate
+- **Date:** 2026-11-28
+- **How:** Store review metadata separately from immutable version data. Approve
+  the exact mapping revision under the version lock. Revalidate using the
+  recorded input checksum before handing the result to the report approval gate.
+- **Example:** `backend/app/etl/service.py` and `backend/tests/test_schema_review.py`.

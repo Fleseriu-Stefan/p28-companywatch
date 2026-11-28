@@ -27,11 +27,12 @@ def test_baseline_and_repeated_migration(engine):
     check_partial_migration_recovery(engine, config)
     check_company_index_migration(engine, config)
     check_auth_migration(engine, config)
+    check_schema_metadata_migration(engine, config)
     command.upgrade(config, "head")
     command.upgrade(config, "head")
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT value FROM m1_upgrade_marker WHERE id=1")) == 42
-        assert MigrationContext.configure(connection).get_current_heads() == ("0004_auth_access",)
+        assert MigrationContext.configure(connection).get_current_heads() == ("0005_schema_review",)
     assert is_database_ready(engine)
 
 
@@ -140,12 +141,12 @@ def check_auth_migration(engine, config):
     event.listen(Engine, "before_cursor_execute", interrupt)
     try:
         with pytest.raises(RuntimeError, match="synthetic_auth_migration_interruption"):
-            command.upgrade(config, "head")
+            command.upgrade(config, "0004_auth_access")
     finally:
         event.remove(Engine, "before_cursor_execute", interrupt)
     assert {"users", "api_keys"} <= set(inspect(engine).get_table_names())
     assert "api_usage" not in inspect(engine).get_table_names()
-    command.upgrade(config, "head")
+    command.upgrade(config, "0004_auth_access")
     with engine.begin() as connection:
         pointer = connection.scalar(
             text(
@@ -156,6 +157,45 @@ def check_auth_migration(engine, config):
         assert pointer == "upgrade-test"
         connection.execute(text("UPDATE dataset_publications SET current_version_id = NULL"))
         connection.execute(text("DELETE FROM etl_versions WHERE id = 'upgrade-test'"))
+
+
+def check_schema_metadata_migration(engine, config):
+    from app.etl.service import SCHEMA_HASH, digest_json
+    from app.etl.source import HEADER, PROFILE_VERSION
+
+    report = {"full_file_validated": True}
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO etl_versions "
+                "(id, edition, resource_id, source_url, license, source_kind, sha256, profile, "
+                "schema_hash, state, created_at, manifest, report, report_hash, approval) VALUES "
+                "('schema-upgrade-test', '2026-11-04', 'fixture', 'https://example.test', "
+                "'CC-BY', 'real', REPEAT('0',64), :profile, :schema, 'published', NOW(), "
+                "JSON_OBJECT(), JSON_OBJECT('full_file_validated', CAST('true' AS JSON)), "
+                ":report, REPEAT('a',64))"
+            ),
+            {"profile": PROFILE_VERSION, "schema": SCHEMA_HASH, "report": digest_json(report)},
+        )
+        connection.execute(
+            text("UPDATE dataset_publications SET current_version_id = 'schema-upgrade-test'")
+        )
+    command.upgrade(config, "head")
+    from app.etl.service import Pipeline
+
+    details = Pipeline(engine).schema_review("schema-upgrade-test")
+    assert details["schema"] == {"columns": list(HEADER), "separator": "^", "encoding": "utf-8-sig"}
+    assert details["mapping"]["cui"] == "CUI"
+    with engine.begin() as connection:
+        report_hash, approval = connection.execute(
+            text("SELECT report_hash, approval FROM etl_versions WHERE id = 'schema-upgrade-test'")
+        ).one()
+        assert (report_hash, approval) == (digest_json(report), "a" * 64)
+        assert connection.scalar(text("SELECT current_version_id FROM dataset_publications")) == (
+            "schema-upgrade-test"
+        )
+        connection.execute(text("UPDATE dataset_publications SET current_version_id = NULL"))
+        connection.execute(text("DELETE FROM etl_versions WHERE id = 'schema-upgrade-test'"))
 
 
 def test_real_mysql_readiness_and_schema_mismatch(engine):

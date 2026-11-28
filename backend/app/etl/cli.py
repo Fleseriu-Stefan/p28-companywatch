@@ -14,7 +14,7 @@ from app.db import create_database_engine
 from app.etl.download import downloaded
 from app.etl.errors import ETLError
 from app.etl.service import Pipeline
-from app.etl.source import SOURCES
+from app.etl.source import SOURCES, later_source
 from app.etl.subset import CALIBRATION_TARGET, build_calibration, scan_edition, validate_calibration
 
 
@@ -60,6 +60,15 @@ def main(argv=None):
     ingest.add_argument("--allow-real-download", action="store_true")
     ingest.add_argument("--expected-sha256")
     ingest.add_argument("--calibration", help="calibration JSON file, or - for standard input")
+    stage = commands.add_parser("stage", help="Stage a later official ONRC edition manually")
+    stage.add_argument("--edition", required=True)
+    stage.add_argument("--package-id", required=True)
+    stage.add_argument("--resource-id", required=True)
+    stage.add_argument("--allow-real-download", action="store_true")
+    stage.add_argument("--expected-sha256")
+    revalidate = commands.add_parser("revalidate", help="Revalidate a curator-approved mapping")
+    revalidate.add_argument("version")
+    revalidate.add_argument("--allow-real-download", action="store_true")
     report = commands.add_parser("report")
     report.add_argument("version")
     approve = commands.add_parser("approve")
@@ -85,7 +94,8 @@ def main(argv=None):
             )
         )
         return 0
-    if args.command in {"calibrate", "ingest"}:
+    processing = {"ingest", "stage", "revalidate"}
+    if args.command in {"calibrate", *processing}:
         if not args.allow_real_download:
             print("real_download_requires_explicit_consent", file=sys.stderr)
             return 2
@@ -104,23 +114,33 @@ def main(argv=None):
             expected = calibration["editions"][args.edition]["sha256"]
             if args.expected_sha256 is not None and args.expected_sha256 != expected:
                 raise ETLError("calibration_source_changed")
-        engine_kwargs = {"read_timeout": 120} if args.command == "ingest" else {}
+        engine_kwargs = {"read_timeout": 120} if args.command in processing else {}
         engine = create_database_engine(Settings.from_env(), **engine_kwargs)
         pipeline = Pipeline(engine)
-        if args.command == "ingest":
-            source = SOURCES[args.edition]
+        if args.command in processing:
+            if args.command == "ingest":
+                source = SOURCES[args.edition]
+            elif args.command == "stage":
+                source = later_source(args.edition, args.package_id, args.resource_id)
+                expected = args.expected_sha256
+            else:
+                source, expected = pipeline.revalidation_input(args.version)
+
             with downloaded(source, Path("/etl-private"), expected_sha256=expected) as artifact:
-                version = pipeline.ingest(
-                    artifact.path,
-                    source,
-                    calibration=calibration,
-                    transfer={
-                        "final_url": artifact.final_url,
-                        "etag": artifact.etag,
-                        "sha256": artifact.sha256,
-                        "observed_bytes": artifact.size,
-                    },
-                )
+                transfer = {
+                    "final_url": artifact.final_url,
+                    "etag": artifact.etag,
+                    "sha256": artifact.sha256,
+                    "observed_bytes": artifact.size,
+                }
+                if args.command == "ingest":
+                    version = pipeline.ingest(
+                        artifact.path, source, calibration=calibration, transfer=transfer
+                    )
+                elif args.command == "stage":
+                    version = pipeline.stage(artifact.path, source, transfer=transfer)
+                else:
+                    version = pipeline.revalidate(args.version, artifact.path)
                 result = pipeline.report(version)
         elif args.command == "report":
             result = pipeline.report(args.version)

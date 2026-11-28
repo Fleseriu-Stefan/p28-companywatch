@@ -3,24 +3,37 @@ import re
 from datetime import datetime
 
 from app.etl.errors import ETLError
-from app.etl.source import HEADER, LEGAL_FORMS, RETAINED
+from app.etl.schema import BASE_SCHEMA, SOURCE_FIELDS, text_encoding
+from app.etl.source import LEGAL_FORMS, RETAINED
 
 
-def records(path):
-    """Read the complete approved dialect without retaining raw or excluded fields."""
+def records(path, *, schema=None, mapping=None):
+    """Read the whole file, adapting approved source labels to the existing parser."""
     try:
-        with path.open("rb") as binary:
-            if binary.read(3) != b"\xef\xbb\xbf":
-                raise ETLError("encoding_bom_missing")
-        with path.open(encoding="utf-8-sig", errors="strict", newline="") as handle:
-            reader = csv.reader(handle, delimiter="^", quoting=csv.QUOTE_NONE, strict=True)
-            if tuple(next(reader, ())) != HEADER:
+        if schema is None:
+            with path.open("rb") as binary:
+                if binary.read(3) != b"\xef\xbb\xbf":
+                    raise ETLError("encoding_bom_missing")
+            schema = BASE_SCHEMA
+        columns = schema["columns"]
+        positions = (
+            {SOURCE_FIELDS[field]: columns.index(name) for field, name in mapping.items()}
+            if mapping is not None
+            else {name: index for index, name in enumerate(columns)}
+        )
+        with path.open(
+            encoding=text_encoding(schema["encoding"]), errors="strict", newline=""
+        ) as handle:
+            reader = csv.reader(
+                handle, delimiter=schema["separator"], quoting=csv.QUOTE_NONE, strict=True
+            )
+            if next(reader, []) != columns:
                 raise ETLError("schema_changed")
             for ordinal, values in enumerate(reader, start=2):
-                if len(values) != len(HEADER):
+                if len(values) != len(columns):
                     raise ETLError("record_width_invalid")
-                yield ordinal, dict(zip(HEADER, values, strict=True))
-    except UnicodeDecodeError:
+                yield ordinal, {name: values[index] for name, index in positions.items()}
+    except UnicodeError:
         raise ETLError("encoding_invalid") from None
     except csv.Error:
         raise ETLError("csv_invalid") from None
