@@ -19,6 +19,7 @@ const screens = {
 };
 const themes = ['light', 'dark'];
 const widths = [360, 768, 1440];
+const apiDocs = 'https://companywatch-sf.austriaeast.cloudapp.azure.com/docs';
 
 function urlFor(settings) {
   const url = new URL(source);
@@ -35,6 +36,16 @@ try {
   const page = await browser.newPage({ reducedMotion: 'reduce', locale: 'ro-RO' });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  await page.setViewportSize({ width: 360, height: 950 });
+  await page.goto(urlFor({ screen: 'start', theme: 'light' }));
+  const sidebar = page.getByRole('navigation');
+  assert.equal(await sidebar.getByRole('link', { name: 'API și surse' }).getAttribute('href'), apiDocs);
+  assert.equal(await sidebar.getByText('Administrare', { exact: true }).count(), 0);
+  for (const label of ['Analiză', 'Vizualizări salvate']) {
+    const item = sidebar.getByRole('link', { name: `${label} în curând`, exact: true });
+    assert.equal(await item.getAttribute('aria-disabled'), 'true');
+    assert.equal(await item.getAttribute('href'), null);
+  }
   let count = 0;
   for (const width of widths) {
     const directory = new URL(`${width}/`, output);
@@ -94,16 +105,37 @@ try {
   assert.match(await page.locator('#observation').innerText(), /04\.11\.2026/);
   await page.getByRole('button', { name: 'Temă întunecată' }).click();
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
-  await page.getByRole('button', { name: 'Autentificare' }).click();
-  await page.getByRole('button', { name: 'Administrator', exact: true }).click();
-  await page.getByRole('navigation').getByText('Acces', { exact: true }).waitFor();
+  for (const role of ['Curator', 'Administrator']) {
+    await page.getByRole('button', { name: 'Autentificare' }).click();
+    await page.getByRole('button', { name: role, exact: true }).click();
+    await sidebar.getByText('Administrare', { exact: true }).waitFor();
+    for (const label of ['Calitate', 'Schemă']) {
+      const item = sidebar.getByRole('link', { name: `${label} în curând`, exact: true });
+      assert.equal(await item.getAttribute('aria-disabled'), 'true');
+      assert.equal(await item.getAttribute('href'), null);
+    }
+    const iconPaths = await sidebar.locator('svg path').evaluateAll(paths => paths.map(path => path.getAttribute('d')));
+    assert.equal(new Set(iconPaths).size, iconPaths.length, 'distinct sidebar icons');
+    assert.equal(await sidebar.getByRole('link', { name: 'Acces în curând', exact: true }).count(), role === 'Administrator' ? 1 : 0);
+    const roleScreens = new URL('administrare/', output);
+    await mkdir(roleScreens, { recursive: true });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({
+      path: new URL(`DS-CW-istoric.company.dark.${role.toLowerCase()}.png`, roleScreens).pathname,
+      fullPage: true,
+      animations: 'disabled',
+    });
+    await page.getByRole('button', { name: 'Contul meu' }).click();
+    await page.getByRole('button', { name: 'Deconectare' }).click();
+    await sidebar.getByText('Administrare', { exact: true }).waitFor({ state: 'detached' });
+  }
   await page.goto(urlFor({ screen: 'results', state: 'error', theme: 'light' }));
   await page.getByRole('link', { name: 'Încearcă din nou' }).click();
   assert.equal(await page.locator('.result').count(), 6);
   await page.getByRole('link', { name: 'Încarcă următoarele' }).click();
   assert.equal(await page.locator('.result').count(), 8);
   assert.deepEqual(errors, []);
-  console.log(`${count} Chromium captures and keyboard, history, theme, navigation, retry and paging checks passed.`);
+  console.log(`${count} matrix captures, two authenticated captures, and Chromium interaction checks passed.`);
 } finally {
   await browser.close();
 }

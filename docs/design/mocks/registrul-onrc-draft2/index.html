@@ -16,12 +16,20 @@
   </div>
   <dialog id="login" aria-labelledby="login-title">
     <h2 id="login-title">Autentificare</h2>
-    <p>În acest prototip poți vedea navigarea unui curator sau administrator.</p>
-    <form method="dialog" class="flow">
-      <button value="curator">Curator</button>
-      <button value="admin">Administrator</button>
-      <button value="cancel" autofocus>Închide</button>
-    </form>
+    <div data-sign-in>
+      <p>În acest prototip poți vedea navigarea unui curator sau administrator.</p>
+      <form method="dialog" class="flow">
+        <button value="curator">Curator</button>
+        <button value="admin">Administrator</button>
+        <button value="cancel" autofocus>Închide</button>
+      </form>
+    </div>
+    <div data-account hidden>
+      <form method="dialog" class="flow">
+        <button value="logout">Deconectare</button>
+        <button value="cancel">Închide</button>
+      </form>
+    </div>
   </dialog>
 </body>
 </html>

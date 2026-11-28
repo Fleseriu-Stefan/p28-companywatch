@@ -16,6 +16,9 @@ const icons = {
   chart: '<path d="M4 20V10m6 10V4m6 16v-7m6 7H2"/>',
   saved: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   code: '<path d="m8 8-4 4 4 4m8-8 4 4-4 4"/>',
+  quality: '<path d="m12 2 8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6z"/><path d="m8 12 3 3 5-6"/>',
+  schema: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M10 9v12"/>',
+  access: '<circle cx="8" cy="10" r="4"/><path d="m11 13 8 8m-2-2 3-3m-6 0 2-2"/>',
   theme: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   next: '<path d="m9 6 6 6-6 6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
@@ -64,6 +67,7 @@ const [companyName, companyCui, companyCounty] = selected;
 const currentEdition = '04.11.2026';
 const previousEdition = '19.10.2026';
 const sourceDoc = '../../../../DATA.md';
+const apiDocs = 'https://companywatch-sf.austriaeast.cloudapp.azure.com/docs';
 const main = document.querySelector('main');
 const header = document.querySelector('#header');
 const login = document.querySelector('#login');
@@ -86,15 +90,19 @@ function searchForm(compact = false) {
 }
 function shell() {
   const role = sessionStorage.getItem('draft2-role');
+  const signedIn = role === 'curator' || role === 'admin';
+  login.querySelector('#login-title').textContent = signedIn ? 'Contul meu' : 'Autentificare';
+  login.querySelector('[data-sign-in]').hidden = signedIn;
+  login.querySelector('[data-account]').hidden = !signedIn;
   header.innerHTML = `<div class="header-inner">
     <a class="brand" href="${link('start')}" aria-label="CompanyWatch, pagina de start"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">CompanyWatch</span></a>
     ${screen !== 'start' ? searchForm(true) : ''}
     <button class="theme" type="button" data-theme-toggle aria-label="Temă întunecată" aria-pressed="${root.dataset.theme === 'dark'}">${icon('theme')}</button>
-    <button type="button" data-login>${role ? 'Contul meu' : 'Autentificare'}</button>
+    <button type="button" data-login>${signedIn ? 'Contul meu' : 'Autentificare'}</button>
   </div>`;
   const navItem = (label, symbol, url, current = false) => url
     ? `<a href="${url}"${current ? ' aria-current="page"' : ''}>${icon(symbol)}${label}</a>`
-    : `<span class="pending">${icon(symbol)}${label}</span>`;
+    : `<span class="pending" role="link" aria-disabled="true">${icon(symbol)}<span>${label}</span><small>în curând</small></span>`;
   document.querySelector('nav').innerHTML = `
     <p>Companii</p>
     ${navItem('Caută firme', 'search', link('start'), !location.hash.startsWith('#istoric'))}
@@ -104,9 +112,9 @@ function shell() {
     ${navItem('Analiză', 'chart')}
     ${navItem('Vizualizări salvate', 'saved')}
     <p>Resurse</p>
-    ${navItem('API și surse', 'code', sourceDoc)}
-    ${role ? `<p>Administrare</p>
-      ${navItem('Calitate', 'chart')}${navItem('Schemă', 'code')}${role === 'admin' ? navItem('Acces', 'saved') : ''}` : ''}
+    ${navItem('API și surse', 'code', apiDocs)}
+    ${signedIn ? `<p>Administrare</p>
+      ${navItem('Calitate', 'quality')}${navItem('Schemă', 'schema')}${role === 'admin' ? navItem('Acces', 'access') : ''}` : ''}
     <span class="edition"><strong>Ediția curentă</strong>4 noiembrie 2026, 120.163 firme</span>`;
 }
 
@@ -308,7 +316,10 @@ document.addEventListener('click', event => {
       link.href = target.href;
     }
   }
-  if (button.hasAttribute('data-login')) login.showModal();
+  if (button.hasAttribute('data-login')) {
+    login.returnValue = '';
+    login.showModal();
+  }
   if (button.hasAttribute('data-fold')) {
     const open = button.getAttribute('aria-expanded') !== 'true';
     const fold = document.querySelector('#unchanged');
@@ -328,9 +339,13 @@ document.addEventListener('click', event => {
 login.addEventListener('close', () => {
   if (['admin', 'curator'].includes(login.returnValue)) {
     sessionStorage.setItem('draft2-role', login.returnValue);
-    shell();
-    header.querySelector('[data-login]').focus();
+  } else if (login.returnValue === 'logout') {
+    sessionStorage.removeItem('draft2-role');
+  } else {
+    return;
   }
+  shell();
+  header.querySelector('[data-login]').focus();
 });
 document.addEventListener('submit', event => {
   if (event.target.classList.contains('big')) {

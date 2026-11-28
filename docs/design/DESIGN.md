@@ -468,7 +468,11 @@ pornește după aprobarea capturilor și a cadrelor Figma pentru Draft 2.
   conturul controalelor și `rule` pentru separatoare.
 - Laterală cu Companii (Caută firme, Istoric observat), Date ONRC (Compară ediții,
   Analiză, Vizualizări salvate), Resurse (API și surse) și rezumatul ediției
-  curente. După autentificare apar doar acțiunile de administrare permise rolului.
+  curente. API și surse deschide documentația API la `/docs`. Ecranele
+  indisponibile au eticheta „în curând”, `aria-disabled="true"` și nu deschid
+  nicio rută. Administrare apare după autentificare pentru curator sau
+  administrator. Calitate și Schemă au pictograme distincte, iar Acces este
+  vizibil doar administratorului.
   Pe ecranele înguste, navigarea trece deasupra conținutului. Elementul activ
   folosește `ink-soft`, `ink` și `aria-current="page"`. Antetul include sigla,
   căutarea compactă în Rezultate și Profil, tema și autentificarea sau contul.

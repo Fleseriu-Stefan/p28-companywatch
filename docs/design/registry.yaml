@@ -9,15 +9,23 @@ approved_prototype_correction:
   corrected_mock_commit: a47f36766e896710fe9810434aa35f5db3d328d9
   evidence_ref: DESIGN.md#corecții-aprobate-pentru-prototipul-etapei-d
 draft2_review:
-  status: draft
+  status: approved
   reference_approved_on: "2026-11-28"
+  approved_on: "2026-11-28"
+  approval: "Visual approval with sidebar corrections recorded in Q-004."
   decision: D-020
   reference: reference/draft2/DRAFT2-SPEC.md
   design_ref: mocks/registrul-onrc-draft2/index.html
-  figma_ref: https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=118-2
-  figma_review: "CompanyWatch · Draft 2 · Revizuire"
+  figma_ref: https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=137-2
+  figma_review: "CompanyWatch · Draft 2 · Navigare corectată"
   figma_capture: chromium-success
   review_screens: screens/registrul-onrc-draft2/
+  authenticated_review_screens:
+    curator: screens/registrul-onrc-draft2/administrare/DS-CW-istoric.company.dark.curator.png
+    administrator: screens/registrul-onrc-draft2/administrare/DS-CW-istoric.company.dark.administrator.png
+  authenticated_figma_frames:
+    curator: https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=155-2
+    administrator: https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=156-2
   screenshot_pattern: "{width}/{id}.{screen}.{theme}.{state}.png"
   review_widths: [360, 768, 1440]
   themes: [light, dark]
@@ -27,32 +35,32 @@ draft2_review:
       screen: start
       mock: "mocks/registrul-onrc-draft2/index.html?screen=start"
       figma_frames:
-        "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=118-2
-        "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=121-2
-        "768-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=124-2
-        "768-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=127-2
-        "360-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=130-2
-        "360-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=133-2
+        "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=137-2
+        "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=140-2
+        "768-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=143-2
+        "768-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=146-2
+        "360-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=149-2
+        "360-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=152-2
     - id: DS-CW-registru
       screen: results
       mock: "mocks/registrul-onrc-draft2/index.html?screen=results"
       figma_frames:
-        "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=119-2
-        "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=122-2
-        "768-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=125-2
-        "768-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=128-2
-        "360-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=131-2
-        "360-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=134-2
+        "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=138-2
+        "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=141-2
+        "768-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=144-2
+        "768-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=147-2
+        "360-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=150-2
+        "360-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=153-2
     - id: DS-CW-istoric
       screen: company
       mock: "mocks/registrul-onrc-draft2/index.html?screen=company"
       figma_frames:
-        "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=120-2
-        "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=123-2
-        "768-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=126-2
-        "768-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=129-2
-        "360-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=132-2
-        "360-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=135-2
+        "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=139-2
+        "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=142-2
+        "768-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=145-2
+        "768-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=148-2
+        "360-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=151-2
+        "360-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=154-2
 designs:
   - id: DS-CW-dashboard
     kind: screen
