@@ -76,7 +76,10 @@ try {
       const method = route.request().method();
       if (method === 'POST') {
         assert.deepEqual(route.request().postDataJSON(), { euid });
-        visits = [{ euid, name: company.name, last_visited_at: '2026-11-29T19:00:00Z' }];
+        visits = [
+          { euid, name: company.name, cui: '42', county: 'Brașov', locality: 'Municipiul Brașov', last_visited_at: '2026-11-29T19:00:34Z' },
+          { euid: 'ROONRC.TEST/PARTIAL', name: 'Firma sintetică din Codlea', cui: null, county: null, locality: 'Codlea', last_visited_at: '2026-07-01T21:30:56Z' },
+        ];
         await route.fulfill({ status: 204 });
       } else if (method === 'DELETE') {
         visits = [];
@@ -370,6 +373,13 @@ try {
   await visitLink.waitFor();
   assert.equal(await visitLink.getAttribute('href'), companyPath);
   assert.equal(await visitsNav.getAttribute('aria-current'), 'page');
+  const firstVisit = page.getByRole('listitem').filter({ hasText: company.name });
+  assert.equal(await firstVisit.locator('time').textContent(), '29.11.2026, 21:00');
+  await firstVisit.getByText('CUI 42 · Brașov · Municipiul Brașov', { exact: true }).waitFor();
+  const partialVisit = page.getByRole('listitem').filter({ hasText: 'Firma sintetică din Codlea' });
+  assert.equal(await partialVisit.locator('time').textContent(), '02.07.2026, 00:30');
+  await partialVisit.getByText('Codlea', { exact: true }).waitFor();
+  assert.doesNotMatch(await partialVisit.innerText(), /·/);
   await captureSavedViewState('DS-CW-vizitate.success');
   await page.getByRole('button', { name: 'Șterge istoricul' }).click();
   await page.getByText('Nu ai vizitat încă nicio firmă.').waitFor();

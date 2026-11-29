@@ -3,11 +3,12 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, insert, text
+from sqlalchemy import delete, insert, select, text, update
 
 from app.auth.models import users
 from app.auth.sessions import COOKIE
-from app.etl.models import companies, versions
+from app.etl.models import companies, publications, versions
+from app.etl.service import DATASET
 from app.main import create_app
 
 VISITS = "/api/v1/company-visits"
@@ -136,3 +137,69 @@ def test_recent_distinct_visits_are_ordered_and_pruned(engine, visits_context):
             )
             == 50
         )
+
+
+@pytest.mark.integration
+def test_visit_company_details_follow_current_edition(engine, visits_context):
+    client, operators, euids = visits_context
+    sign_in(client, operators["curator"])
+    for euid in euids[:3]:
+        record(client, euid)
+
+    pointer = publications.c.dataset == DATASET
+    current = str(uuid4())
+    with engine.begin() as connection:
+        previous = connection.scalar(select(publications.c.current_version_id).where(pointer))
+        historical_id = connection.scalar(
+            select(companies.c.version_id).where(companies.c.euid == euids[0])
+        )
+        historical = (
+            connection.execute(select(versions).where(versions.c.id == historical_id))
+            .mappings()
+            .one()
+        )
+        connection.execute(
+            update(companies)
+            .where(companies.c.version_id == historical_id)
+            .values(cui="999", county="Județ vechi", locality="Localitate veche")
+        )
+        connection.execute(
+            insert(versions).values(
+                dict(historical, id=current, resource_id=current, edition="2026-11-05")
+            )
+        )
+        connection.execute(
+            insert(companies),
+            [
+                dict(
+                    version_id=current,
+                    euid=euids[0],
+                    name="Firma actuală",
+                    cui="42",
+                    county="Brașov",
+                    locality="Brașov",
+                ),
+                dict(
+                    version_id=current,
+                    euid=euids[1],
+                    name="Firma fără județ",
+                    cui=None,
+                    county=None,
+                    locality="Codlea",
+                ),
+            ],
+        )
+        connection.execute(update(publications).where(pointer).values(current_version_id=current))
+    try:
+        visits = {visit["euid"]: visit for visit in history(client)}
+        details = ("cui", "county", "locality")
+        assert tuple(visits[euids[0]][field] for field in details) == ("42", "Brașov", "Brașov")
+        assert tuple(visits[euids[1]][field] for field in details) == (None, None, "Codlea")
+        assert tuple(visits[euids[2]][field] for field in details) == (None, None, None)
+    finally:
+        with engine.begin() as connection:
+            connection.execute(
+                update(publications).where(pointer).values(current_version_id=previous)
+            )
+            connection.execute(delete(companies).where(companies.c.version_id == current))
+            connection.execute(delete(versions).where(versions.c.id == current))
