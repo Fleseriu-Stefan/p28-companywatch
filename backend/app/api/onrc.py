@@ -3,6 +3,7 @@ from base64 import urlsafe_b64decode, urlsafe_b64encode
 from codecs import BOM_UTF8
 from csv import writer
 from datetime import date
+from functools import partial
 from io import StringIO
 from typing import Annotated, Literal
 from uuid import UUID
@@ -14,6 +15,7 @@ from sqlalchemy import Connection
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api import onrc_queries as queries
+from app.api.onrc_exports import XLSX_MEDIA_TYPE, WorkbookFile, xlsx_chunks
 from app.api.onrc_models import (
     AggregatesResponse,
     ChangeType,
@@ -79,7 +81,7 @@ class WebSearchParams(SearchParams):
     include_total: bool = False
 
 
-class CsvSearchParams(SearchSelection):
+class ExportSearchParams(SearchSelection):
     sort: WebSort = "name"
 
 
@@ -259,22 +261,63 @@ def csv_chunks(result):
 def export_search_csv(
     request: Request,
     database: Database,
-    query: Annotated[CsvSearchParams, Query()],
+    query: Annotated[ExportSearchParams, Query()],
     if_none_match: IfNoneMatch = None,
 ):
     """Download all matches from a published edition in the requested search order."""
+    return export_search(
+        request,
+        database,
+        query,
+        if_none_match,
+        extension="csv",
+        media_type="text/csv",
+        chunks=csv_chunks,
+    )
+
+
+@web_router.get(
+    "/companies/export.xlsx",
+    response_class=StreamingResponse,
+    responses={
+        200: {"content": {XLSX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}}
+    },
+)
+def export_search_xlsx(
+    request: Request,
+    database: Database,
+    query: Annotated[ExportSearchParams, Query()],
+    output: WorkbookFile,
+    if_none_match: IfNoneMatch = None,
+):
+    """Create an Excel workbook of all matches in one published edition."""
+    return export_search(
+        request,
+        database,
+        query,
+        if_none_match,
+        extension="xlsx",
+        media_type=XLSX_MEDIA_TYPE,
+        chunks=partial(xlsx_chunks, output=output),
+    )
+
+
+def export_search(request, database, query, if_none_match, *, extension, media_type, chunks):
     version_id = str(query.version) if query.version else queries.current_version_id(database)
     version = queries.get_version(database, version_id) if version_id else None
     if version is None:
         raise HTTPException(404, "Published version is unavailable.")
-    headers = cache_headers(request, ["search-csv-v1", version_id, query.model_dump(mode="json")])
+    headers = cache_headers(
+        request, [f"search-{extension}-v1", version_id, query.model_dump(mode="json")]
+    )
     if matches_etag(if_none_match, headers["ETag"]):
         return Response(status_code=304, headers=headers)
-    headers["Content-Disposition"] = f'attachment; filename="companywatch-{version["edition"]}.csv"'
+    filename = f"companywatch-{version['edition']}.{extension}"
+    headers["Content-Disposition"] = f'attachment; filename="{filename}"'
     selection = queries.company_selection(version_id, query)
     statement = queries.company_search(selection, query, None).execution_options(yield_per=256)
     return StreamingResponse(
-        csv_chunks(database.execute(statement)), media_type="text/csv", headers=headers
+        chunks(database.execute(statement)), media_type=media_type, headers=headers
     )
 
 

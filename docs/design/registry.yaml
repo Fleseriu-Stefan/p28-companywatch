@@ -55,6 +55,7 @@ draft2_review:
       screen: results
       mock: "mocks/registrul-onrc-draft2/index.html?screen=results"
       csv_export_captures: screens/search-csv-export/
+      xlsx_export_captures: screens/search-xlsx-export/
       figma_frames:
         "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=138-2
         "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=141-2
