@@ -59,7 +59,7 @@ export function Results({ selected, query, signedIn, onSignOut }: RegistryProps 
   const sort = sorts.find(([value]) => value === query.get('sort'))?.[0] ?? 'name';
   const search = (query.get('q') ?? '').trim();
   const isCui = /^\d+$/.test(search);
-  const searchParams = {
+  const selection = {
     version: selected?.version_id,
     name: isCui ? undefined : search,
     cui: isCui ? search : undefined,
@@ -67,6 +67,9 @@ export function Results({ selected, query, signedIn, onSignOut }: RegistryProps 
     county: query.get('county') ?? undefined,
     locality: query.get('locality') ?? undefined,
     sort,
+  };
+  const searchParams = {
+    ...selection,
     limit: pageSize,
     include_total: 'true',
   };
@@ -135,7 +138,10 @@ export function Results({ selected, query, signedIn, onSignOut }: RegistryProps 
         <div className="flow"><label className="flow"><small>Sortează</small><select name="sort" defaultValue={sort} onChange={event => event.currentTarget.form?.requestSubmit()}>
           {sorts.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select></label>
-        <Pending>Exportă CSV</Pending><Pending>Exportă XLSX</Pending>
+        {first
+          ? <a className="button" href={endpoint('/api/web/v1/companies/export.csv', selection)} download>Exportă CSV</a>
+          : <Pending>Exportă CSV</Pending>}
+        <Pending>Exportă XLSX</Pending>
         {signedIn && selected && first && !savedHref && <button type="button" onClick={saveSearch} disabled={saving}>
           {saving ? 'Se salvează…' : 'Salvează căutarea'}
         </button>}

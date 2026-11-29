@@ -1,10 +1,14 @@
 import re
 from base64 import urlsafe_b64decode, urlsafe_b64encode
+from codecs import BOM_UTF8
+from csv import writer
 from datetime import date
+from io import StringIO
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request, Response
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import Connection
 from sqlalchemy.exc import SQLAlchemyError
@@ -54,7 +58,7 @@ EuidParam = Annotated[str | None, Query(min_length=1, max_length=255)]
 WebSort = Literal["name", "registration_date", "cui_asc", "cui_desc"]
 
 
-class SearchParams(BaseModel):
+class SearchSelection(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=255)
     name_match: Literal["prefix", "contains"] = "contains"
     cui: str | None = Field(None, min_length=1, max_length=64)
@@ -63,6 +67,9 @@ class SearchParams(BaseModel):
     locality: str | None = Field(None, min_length=1, max_length=255)
     sort: Literal["name", "registration_date"] = "name"
     version: UUID | None = None
+
+
+class SearchParams(SearchSelection):
     limit: int = Field(50, ge=1, le=200)
     cursor: str | None = Field(None, max_length=16384, description="Opaque next_cursor.")
 
@@ -70,6 +77,10 @@ class SearchParams(BaseModel):
 class WebSearchParams(SearchParams):
     sort: WebSort = "name"
     include_total: bool = False
+
+
+class CsvSearchParams(SearchSelection):
+    sort: WebSort = "name"
 
 
 class PageCursor(BaseModel):
@@ -107,14 +118,22 @@ def read_connection(request: Request):
 Database = Annotated[Connection, Depends(read_connection)]
 
 
-def conditional(request, response, if_none_match, body, current=None):
-    tag = f'W/"{digest_json([current, body.model_dump(mode="json")])}"'
+def cache_headers(request, value):
+    tag = f'W/"{digest_json(value)}"'
     cache = "private, no-cache" if getattr(request.state, "external_api", False) else "no-cache"
-    headers = {"ETag": tag, "Cache-Control": cache}
+    return {"ETag": tag, "Cache-Control": cache}
+
+
+def matches_etag(if_none_match, tag):
     supplied = if_none_match or ""
-    if supplied.strip() == "*" or any(
+    return supplied.strip() == "*" or any(
         value.removeprefix("W/") == tag.removeprefix("W/") for value in ENTITY_TAG.findall(supplied)
-    ):
+    )
+
+
+def conditional(request, response, if_none_match, body, current=None):
+    headers = cache_headers(request, [current, body.model_dump(mode="json")])
+    if matches_etag(if_none_match, headers["ETag"]):
         return Response(status_code=304, headers=headers)
     response.headers.update(headers)
     return body
@@ -185,7 +204,8 @@ def search_page(request, database, response, query, if_none_match, *, include_to
     if not version or queries.get_version(database, version) is None:
         raise HTTPException(404, "Published version is unavailable.")
     selection = queries.company_selection(version, query)
-    rows = database.execute(queries.company_search(selection, query, cursor)).mappings().all()
+    statement = queries.company_search(selection, query, cursor).limit(query.limit + 1)
+    rows = database.execute(statement).mappings().all()
     page = rows[: query.limit]
     next_cursor = None
     if len(rows) > query.limit:
@@ -208,6 +228,54 @@ def search_page(request, database, response, query, if_none_match, *, include_to
     else:
         body = CompanyPage(**payload)
     return conditional(request, response, if_none_match, body, current)
+
+
+def csv_cell(value):
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
+def csv_chunks(result):
+    buffer = StringIO(newline="")
+    csv = writer(buffer)
+    csv.writerow(Company.model_fields)
+    with result:
+        yield BOM_UTF8 + buffer.getvalue().encode("utf-8")
+        for batch in result.mappings().partitions(256):
+            buffer.seek(0)
+            buffer.truncate()
+            for row in batch:
+                company = Company.model_validate(row).model_dump(mode="json")
+                csv.writerow(csv_cell(value) for value in company.values())
+            yield buffer.getvalue().encode("utf-8")
+
+
+@web_router.get(
+    "/companies/export.csv",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
+)
+def export_search_csv(
+    request: Request,
+    database: Database,
+    query: Annotated[CsvSearchParams, Query()],
+    if_none_match: IfNoneMatch = None,
+):
+    """Download all matches from a published edition in the requested search order."""
+    version_id = str(query.version) if query.version else queries.current_version_id(database)
+    version = queries.get_version(database, version_id) if version_id else None
+    if version is None:
+        raise HTTPException(404, "Published version is unavailable.")
+    headers = cache_headers(request, ["search-csv-v1", version_id, query.model_dump(mode="json")])
+    if matches_etag(if_none_match, headers["ETag"]):
+        return Response(status_code=304, headers=headers)
+    headers["Content-Disposition"] = f'attachment; filename="companywatch-{version["edition"]}.csv"'
+    selection = queries.company_selection(version_id, query)
+    statement = queries.company_search(selection, query, None).execution_options(yield_per=256)
+    return StreamingResponse(
+        csv_chunks(database.execute(statement)), media_type="text/csv", headers=headers
+    )
 
 
 @web_router.get("/company-filters", response_model=CompanyFilters)
