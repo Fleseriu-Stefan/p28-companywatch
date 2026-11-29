@@ -5,6 +5,7 @@ import { Analysis } from './Analysis';
 import { Changelog } from './Changelog';
 import { CompanyPage } from './CompanyPage';
 import { Results, Start } from './Registry';
+import { SavedViews } from './SavedViews';
 import { ApiError, operatorRequest, useRead, type Edition, type SavedView } from './api';
 import { Notice, Shell } from './components';
 import './design.css';
@@ -23,13 +24,14 @@ const euid = companyEuid();
 const savedSlug = /^\/v\/([^/]+)$/.exec(location.pathname)?.[1];
 const routeScreen = euid ? 'company' : location.pathname === '/editii' ? 'changelog'
   : location.pathname === '/analiza' ? 'analysis'
+  : location.pathname === '/vizualizari' ? 'saved-views'
   : location.pathname === '/rezultate' || savedSlug ? 'results' : 'start';
 const theme = localStorage.getItem('companywatch-theme');
 document.documentElement.dataset.theme = theme === 'dark' || theme === 'light'
   ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 const screenTitles = {
   start: 'Caută firme', results: 'Rezultatele căutării', company: 'Profilul firmei',
-  changelog: 'Compară ediții', analysis: 'Analiză ONRC',
+  changelog: 'Compară ediții', analysis: 'Analiză ONRC', 'saved-views': 'Vizualizări salvate',
 };
 
 function App() {
@@ -65,11 +67,13 @@ function App() {
   }, [pinned, screen, version]);
   const registry = { editions, selected, query };
   const account = <Account signedIn={signedIn === true} onChange={setSignedIn} />;
+  const awaitsEditions = screen !== 'start' && screen !== 'saved-views';
   return <Shell screen={screen} current={current} historyLink={euid ? '#istoric' : undefined} query={query} account={account}>
-    {load.state === 'error' && <Notice state="error" title="Edițiile nu s-au încărcat" retry={retry} error={load.error} />}
+    {screen !== 'saved-views' && load.state === 'error' && <Notice state="error" title="Edițiile nu s-au încărcat" retry={retry} error={load.error} />}
     {screen === 'start' && <Start {...registry} />}
-    {screen !== 'start' && load.state !== 'success' && <h1>{screenTitle}</h1>}
-    {screen !== 'start' && load.state === 'loading' && <Notice state="loading" title="Se încarcă edițiile ONRC" />}
+    {screen === 'saved-views' && <SavedViews />}
+    {awaitsEditions && load.state !== 'success' && <h1>{screenTitle}</h1>}
+    {awaitsEditions && load.state === 'loading' && <Notice state="loading" title="Se încarcă edițiile ONRC" />}
     {savedSlug && saved.load.state === 'loading' && <Notice state="loading" title="Se încarcă vizualizarea salvată" />}
     {savedSlug && saved.load.state === 'error' && (saved.load.error instanceof ApiError && saved.load.error.status === 404
       ? <Notice state="empty" title="Vizualizarea salvată nu este disponibilă"><a href="/">Revino la căutare</a></Notice>

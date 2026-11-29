@@ -197,6 +197,8 @@ designs:
     approved_on: "2026-11-19"
     approved_mock_commit: 2dc3bf2c6823ca733bc8d4b045a4dea241055106
     design_ref: "mocks/registrul-onrc/index.html#vizualizari"
+    implementation_source: ../../frontend/src/SavedViews.tsx
+    implementation_captures: screens/saved-view-directory/
     figma_ref: https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=55-2
     figma_review: "Etapa D · Registrul ONRC · Draft 1"
     figma_frames:

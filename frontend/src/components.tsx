@@ -26,15 +26,13 @@ export function Pending({ children, className = '' }: { children: ReactNode; cla
 }
 
 function NavItem({ name, symbol, href, current }: {
-  name: string; symbol: keyof typeof icons; href?: string; current?: boolean;
+  name: string; symbol: keyof typeof icons; href: string; current?: boolean;
 }) {
-  return href
-    ? <a href={href} aria-current={current ? 'page' : undefined}><Icon name={symbol} />{name}</a>
-    : <span className="pending" role="link" aria-disabled="true"><Icon name={symbol} /><span>{name}</span><small>în curând</small></span>;
+  return <a href={href} aria-current={current ? 'page' : undefined}><Icon name={symbol} />{name}</a>;
 }
 
 export function Shell({ screen, children, current, historyLink, query, account }: {
-  screen: 'start' | 'results' | 'company' | 'changelog' | 'analysis'; children: ReactNode; current?: Edition; historyLink?: string; query: URLSearchParams; account: ReactNode;
+  screen: 'start' | 'results' | 'company' | 'changelog' | 'analysis' | 'saved-views'; children: ReactNode; current?: Edition; historyLink?: string; query: URLSearchParams; account: ReactNode;
 }) {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
   const [hash, setHash] = useState(location.hash);
@@ -67,7 +65,7 @@ export function Shell({ screen, children, current, historyLink, query, account }
         <p>Date ONRC</p>
         <NavItem name="Compară ediții" symbol="diff" href="/editii" current={screen === 'changelog'} />
         <NavItem name="Analiză" symbol="chart" href="/analiza" current={screen === 'analysis'} />
-        <NavItem name="Vizualizări salvate" symbol="saved" />
+        <NavItem name="Vizualizări salvate" symbol="saved" href="/vizualizari" current={screen === 'saved-views'} />
         <p>Resurse</p>
         <NavItem name="API și surse" symbol="code" href="/docs" />
         {current && <span className="edition"><strong>Ediția curentă</strong>
