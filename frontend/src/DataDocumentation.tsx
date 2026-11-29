@@ -1,4 +1,5 @@
-import { formatDate } from './api';
+import { formatDate, readOperator, useRead } from './api';
+import { Notice } from './components';
 
 const editions = [
   { date: '2026-10-19', catalog: 'https://data.gov.ro/dataset/firme-19-10-2026', rows: '120.000' },
@@ -16,7 +17,36 @@ const fields = [
   ['Data înmatriculării', 'Data la care firma a fost înregistrată în registrul comerțului.'],
 ];
 
-export function DataDocumentation() {
+const checkResults = { changed: 'Modificată', unchanged: 'Neschimbată', error: 'Eroare de verificare' };
+type SourceCheck = {
+  edition: string;
+  checked_at: string | null;
+  result: keyof typeof checkResults | null;
+};
+
+const checkedAt = new Intl.DateTimeFormat('ro-RO', {
+  timeZone: 'Europe/Bucharest', dateStyle: 'short', timeStyle: 'short',
+});
+
+function SourceChecks() {
+  const { load, retry } = useRead<{ items: SourceCheck[] }>('/curator/source-checks', 0, readOperator);
+  return <section className="panel">
+    <h2>Verificarea sursei ONRC</h2>
+    {load.state === 'loading' && <Notice state="loading" title="Se încarcă ultima verificare" />}
+    {load.state === 'error' && <Notice state="error" title="Verificările nu s-au încărcat" retry={retry} error={load.error} />}
+    {load.state === 'success' && <dl>
+      {load.data.items.map(item => <div key={item.edition}>
+        <dt>Ediția {formatDate(item.edition)}</dt>
+        <dd>
+          <strong>{item.result ? checkResults[item.result] : 'Neverificată'}</strong>
+          {item.checked_at && <> · <time dateTime={item.checked_at}>{checkedAt.format(new Date(item.checked_at))}</time></>}
+        </dd>
+      </div>)}
+    </dl>}
+  </section>;
+}
+
+export function DataDocumentation({ curator }: { curator: boolean }) {
   return <>
     <h1>Despre date</h1>
     <section className="panel">
@@ -37,6 +67,7 @@ export function DataDocumentation() {
         </li>)}
       </ul>
     </section>
+    {curator && <SourceChecks />}
     <section className="panel">
       <h2>Dicționar de date</h2>
       <dl>

@@ -20,8 +20,9 @@ from app.auth.limits import KEY_DAY_QUOTA
 from app.auth.models import api_keys, users
 from app.auth.sessions import COOKIE, LIFETIME
 from app.etl.errors import ETLError
-from app.etl.models import versions
+from app.etl.models import source_checks, versions
 from app.etl.service import Pipeline
+from app.etl.source import SOURCES
 
 auth = APIRouter(prefix="/api/v1/auth", tags=["Operator session"])
 admin = APIRouter(prefix="/api/v1/admin", tags=["Administrator"])
@@ -92,6 +93,16 @@ class SchemaReview(BaseModel):
 
 class SchemaReviews(BaseModel):
     items: list[SchemaReview]
+
+
+class SourceCheck(BaseModel):
+    edition: str
+    checked_at: datetime | None = None
+    result: Literal["changed", "unchanged", "error"] | None = None
+
+
+class SourceChecks(BaseModel):
+    items: list[SourceCheck]
 
 
 def unavailable():
@@ -241,6 +252,28 @@ def revoke_key(key_id: UUID, request: Request):
                 )
     except SQLAlchemyError:
         raise unavailable() from None
+
+
+@curator.get("/source-checks", response_model=SourceChecks)
+def list_source_checks(request: Request, response: Response):
+    try:
+        with request.app.state.engine.connect() as connection:
+            rows = {
+                edition: SourceCheck(
+                    edition=edition, checked_at=checked_at.replace(tzinfo=UTC), result=result
+                )
+                for edition, checked_at, result in connection.execute(
+                    select(
+                        source_checks.c.edition, source_checks.c.checked_at, source_checks.c.result
+                    )
+                )
+            }
+    except SQLAlchemyError:
+        raise unavailable() from None
+    response.headers["Cache-Control"] = "no-store"
+    return {
+        "items": [rows.get(edition) or SourceCheck(edition=edition) for edition in sorted(SOURCES)]
+    }
 
 
 @curator.get("/versions")

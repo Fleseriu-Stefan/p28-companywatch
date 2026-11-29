@@ -54,7 +54,8 @@ in `0003_public_api_indexes`. Authentication and key usage storage are added by
 `0004_auth_access`. Revision `0005_schema_review` adds per-version source schema
 and mapping metadata. Revision `0006_saved_views` adds saved view kinds and JSON
 filters pinned to a published version by foreign key. Revision `0007_company_visits`
-adds private history keyed by operator and EUID.
+adds private history keyed by operator and EUID. Revision `0008_onrc_source_checks`
+stores one latest result and the last known validators per configured edition.
 [Health contract C-001](CONTRACTS.md#c-001--health-and-api-documentation)
 
 ## M2 ingest and publication
@@ -123,6 +124,9 @@ are pinned by digest; Python and npm dependencies are locked. The tests and
 frontend build are optional Compose tools, not additional public servers.
 See ../../README.md for executable commands. CI uses the same verification script.
 Production uses `compose.prod.yaml` with Caddy as the HTTPS entry point.
+The default `source-check` service starts after migration. It checks catalog
+metadata and HTTP headers every 24 hours per configured edition and records
+results in MySQL for curators at `/despre-date`. Ingestion and publication are manual.
 Caddy serves the Docker-built Vite assets from the read-only `frontend/dist`
 mount and handles direct dashboard routes through its static fallback.
 Only Caddy's fixed address on the dedicated ingress network is trusted by Uvicorn

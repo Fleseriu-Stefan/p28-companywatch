@@ -78,8 +78,7 @@
 ## Q-009 · How often should scheduled ETL check for ONRC updates?
 - **Status:** answered
 - **Who answers:** Project owner.
-- **Answer:** Check the official ONRC catalog daily and stage only changed editions. Publication stays manual. The owner moved catalog discovery and the VM timer to Unit B.
-- **Confirmed:** 2026-11-28
+- **Answer:** A production Compose service checks each configured edition in the official ONRC catalog daily and records the result. Ingestion and publication stay manual.
 
 ## Q-010 · How should the real SQL diff benchmark be measured?
 - **Status:** answered
