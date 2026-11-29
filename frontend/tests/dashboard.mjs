@@ -27,6 +27,7 @@ const previous = { ...company, county: 'București', locality: 'Sectorul 6' };
 const resultPath = '/rezultate';
 const savedViewsPath = '/vizualizari';
 const visitsPath = '/vizitate';
+const dataPath = '/despre-date';
 const companyPath = '/firma/' + encodeURIComponent(euid);
 
 try {
@@ -200,7 +201,20 @@ try {
   await page.getByText('+2', { exact: true }).waitFor();
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Treci la conținut');
-  assert.equal(await page.getByRole('link', { name: 'API și surse' }).getAttribute('href'), '/docs');
+  await page.getByRole('link', { name: 'API și surse' }).click();
+  await page.waitForURL(`**${dataPath}`);
+  await page.getByRole('heading', { level: 1, name: 'Despre date' }).waitFor();
+  const dataPage = page.getByRole('main');
+  assert.equal(await page.getByRole('link', { name: 'API și surse' }).getAttribute('aria-current'), 'page');
+  assert.match(await dataPage.getByRole('link', { name: 'OD_FIRME.CSV pe data.gov.ro' }).getAttribute('href'), /^https:\/\/data\.gov\.ro\//);
+  assert.equal(await dataPage.getByRole('link', { name: 'CC BY 4.0' }).getAttribute('href'), 'https://creativecommons.org/licenses/by/4.0/');
+  assert.deepEqual(await dataPage.locator('time').evaluateAll(items => items.map(item => item.dateTime)), [oldDate, newDate]);
+  assert.deepEqual(await dataPage.locator('dt').allTextContents(), [
+    'EUID', 'CUI', 'Nr. înmatriculare', 'Denumire', 'Formă juridică', 'Județ', 'Localitate', 'Data înmatriculării',
+  ]);
+  assert.equal(await dataPage.getByRole('link', { name: 'Documentația API' }).getAttribute('href'), '/docs');
+  await captureSavedViewState('DS-CW-api.success');
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.getByRole('searchbox').fill('42');
   await page.getByRole('searchbox').press('Enter');
   await page.waitForURL('**/rezultate?*');
