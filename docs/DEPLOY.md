@@ -261,8 +261,9 @@ sudo docker compose --env-file .env.production -f compose.prod.yaml \
   -p companywatch-live exec api python -m app.auth.cli bootstrap-admin
 ```
 
-Enter your email and the password twice at the prompts. The password is hidden
-and the command persists its Argon2id hash. See the
+Enter your email and a password of at least 12 characters. Enter the password
+twice at the prompts. The password is hidden and the command persists its
+Argon2id hash. See the
 [operator access contract](agents/CONTRACTS.md#c-004--operator-sessions-and-api-access).
 
 ## Manual ONRC schema review
