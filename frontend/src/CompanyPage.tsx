@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { endpoint, formatDate, useRead, type Company, type DiffRow, type Edition, type Observed } from './api';
-import { Icon, Notice, Pending, SourceLink } from './components';
+import { Icon, Notice, SourceLink } from './components';
 
 export const companyFields: [Exclude<keyof Company, 'euid'>, string][] = [
   ['county', 'Județ'], ['locality', 'Localitate'], ['name', 'Denumire'], ['cui', 'CUI'],
@@ -183,7 +183,6 @@ export function CompanyPage({ editions, current, selected, euid, query }: {
         </div>}
         {source && from && <small><SourceLink source={source} edition={from} /> · {formatDate(from)}</small>}
       </div>
-      <div className="flow"><Pending>Exportă CSV</Pending><Pending>Exportă XLSX</Pending></div>
     </section>
     {load.state === 'loading' && <Notice state="loading" title="Pregătim profilul firmei" />}
     {load.state === 'error' && <Notice state="error" title="Profilul nu s-a încărcat" retry={retry} error={load.error} />}

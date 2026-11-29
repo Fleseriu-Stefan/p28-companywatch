@@ -193,6 +193,7 @@ try {
 
   await page.getByRole('link', { name: /Compania sintetică/ }).click();
   await page.getByRole('heading', { name: company.name }).waitFor();
+  assert.equal(await page.getByRole('main').getByText(/Exportă (CSV|XLSX)/).count(), 0);
   await page.getByRole('cell', { name: 'Sectorul 6', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Arată și câmpurile neschimbate' }).click();
   assert.equal(await page.getByRole('cell', { name: 'Neschimbat' }).count() > 0, true);
