@@ -107,6 +107,12 @@ try {
       await route.fulfill({ status: 429, headers: { 'Retry-After': '2' }, json: { detail: 'Limited' } });
       return;
     }
+    const diffFilter = url.searchParams.get('change_type');
+    const modified = { euid, change_type: 'modified', previous, current: row, changed_fields: ['county', 'locality'] };
+    const added = { euid: 'ROONRC.J01/20/2020', change_type: 'added', previous: null,
+      current: { ...row, euid: 'ROONRC.J01/20/2020', name: 'Firma apărută' }, changed_fields: [] };
+    const removed = { euid: 'ROONRC.J01/30/2020', change_type: 'removed', current: null,
+      previous: { ...previous, euid: 'ROONRC.J01/30/2020', name: 'Firma dispărută' }, changed_fields: [] };
     const response = {
       '/versions': { items: state === 'empty' ? [] : editions },
       '/company-filters': { version_id: version, legal_forms: ['SRL'], counties: ['Brașov'], localities: ['Municipiul Brașov'] },
@@ -116,7 +122,9 @@ try {
         items: cursor ? [{ ...row, euid: 'ROONRC.J01/7/2020', name: 'A doua firmă sintetică' }] : rows,
       },
       [`/versions/${oldId}/diff/${newId}`]: {
-        items: [{ euid, change_type: 'modified', previous, current: row, changed_fields: ['county', 'locality'] }],
+        items: diffFilter === 'changed' ? (cursor ? [removed] : [modified, added])
+          : diffFilter === 'removed' ? [removed] : diffFilter === 'added' ? [added] : [modified],
+        next_cursor: diffFilter === 'changed' && !cursor ? 'diff-test-cursor' : null,
       },
       [`/saved-views/${slug}`]: saved,
       [`/companies/${encodeURIComponent(euid)}`]: state === 'empty' || (requestedDate && requestedDate < oldDate)
@@ -135,7 +143,6 @@ try {
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Treci la conținut');
   assert.equal(await page.getByRole('link', { name: 'API și surse' }).getAttribute('href'), '/docs');
-  assert.equal(await page.getByRole('button', { name: /Firmele modificate între ediții/ }).getAttribute('aria-disabled'), 'true');
   await page.getByRole('searchbox').fill('42');
   await page.getByRole('searchbox').press('Enter');
   await page.waitForURL('**/rezultate?*');
@@ -196,6 +203,25 @@ try {
   await page.locator('select[name="form"] option').filter({ hasText: 'SRL' }).waitFor({ state: 'attached' });
   assert.equal(await savedCounty.inputValue(), 'Brașov');
   assert.equal(new URL(page.url()).pathname, `/v/${slug}`);
+
+  for (const [label, filter, companyName] of [
+    ['Firmele modificate între ediții', 'modified', company.name],
+    ['Firmele apărute', 'added', 'Firma apărută'],
+    ['Firmele dispărute', 'removed', 'Firma dispărută'],
+  ]) {
+    await page.goto(base);
+    await page.getByRole('link', { name: label, exact: true }).click();
+    await page.getByRole('heading', { name: 'Compară ediții' }).waitFor();
+    await page.getByRole('link', { name: companyName, exact: true }).waitFor();
+    assert.equal(new URL(page.url()).searchParams.get('change_type'), filter);
+  }
+  await page.getByRole('link', { name: 'Toate schimbările' }).click();
+  await page.getByRole('link', { name: 'Firma apărută', exact: true }).waitFor();
+  await page.getByText('Sectorul 6', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Încarcă următoarele' }).click();
+  await page.getByRole('link', { name: 'Firma dispărută', exact: true }).waitFor();
+  assert(requests.some(url => url.pathname.endsWith(`/versions/${oldId}/diff/${newId}`)
+    && url.searchParams.get('change_type') === 'changed' && url.searchParams.get('cursor') === 'diff-test-cursor'));
 
   if (captures) {
     const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath, 'DS-CW-istoric.company': companyPath };

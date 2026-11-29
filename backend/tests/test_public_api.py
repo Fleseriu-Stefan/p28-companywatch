@@ -316,6 +316,29 @@ def test_web_diff_for_one_exact_euid(published_data, engine):
 
 
 @pytest.mark.integration
+def test_web_diff_pages_all_changes_in_euid_order(published_data, engine):
+    client, (old, new, _) = published_data
+    publish(engine, new)
+    path = f"{WEB}/versions/{old}/diff/{new}"
+    params = {"change_type": "changed", "limit": 2}
+    first = client.get(path, params=params)
+    assert euids(first) == ["ROONRC.A", "ROONRC.D"]
+    modified, removed = first.json()["items"]
+    assert modified["change_type"] == "modified" and modified["changed_fields"] == ["name"]
+    assert removed["change_type"] == "removed" and removed["current"] is None
+    cursor = first.json()["next_cursor"]
+    assert cursor
+    assert client.get(path, params={"limit": 2, "cursor": cursor}).status_code == 422
+    last = client.get(path, params={**params, "cursor": cursor})
+    assert euids(last) == ["ROONRC.F"]
+    assert last.json()["items"][0]["change_type"] == "added"
+    assert last.json()["items"][0]["previous"] is None
+    assert last.json()["next_cursor"] is None
+    external = f"{PREFIX}/versions/{old}/diff/{new}"
+    assert client.get(external, params=params).status_code == 422
+
+
+@pytest.mark.integration
 def test_web_diff_summary_uses_current_and_previous_published_editions(published_data, engine):
     client, (old, new, _) = published_data
     path = WEB + "/diff/summary"
