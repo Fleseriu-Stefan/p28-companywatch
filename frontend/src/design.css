@@ -173,6 +173,13 @@ summary { min-height: var(--touch); align-content: center; width: fit-content; c
 .removed { color: var(--removed) }
 .changed { color: var(--changed) }
 .panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius-panel) }
+.data-documentation > * + * { margin-top: var(--space-5) }
+.data-documentation .panel { padding: var(--space-5) }
+.data-documentation .panel > * + * { margin-top: var(--space-3) }
+.data-documentation ul { padding-inline-start: var(--space-5) }
+.data-documentation dl { margin-bottom: 0 }
+.data-documentation dl > div + div { margin-top: var(--space-3) }
+.data-documentation dt { font-weight: 600 }
 .results-head { align-items: end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-5) }
 .results-head p, .company h2 + p { margin-top: var(--space-2) }
 .result-panel { margin-top: var(--space-4) }

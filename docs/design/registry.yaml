@@ -286,6 +286,10 @@ designs:
     approved_on: "2026-11-19"
     approved_mock_commit: 2dc3bf2c6823ca733bc8d4b045a4dea241055106
     design_ref: "mocks/registrul-onrc/index.html#api"
+    implementation_source: ../../frontend/src/DataDocumentation.tsx
+    implementation_captures: screens/data-documentation/
+    screenshot_pattern: "{width}/DS-CW-api.success.{theme}.png"
+    implementation_review_widths: [360, 768, 1440]
     figma_ref: https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=60-2
     figma_review: "Etapa D · Registrul ONRC · Draft 1"
     figma_frames:

@@ -5,6 +5,7 @@ import { Analysis } from './Analysis';
 import { Changelog } from './Changelog';
 import { CompanyPage } from './CompanyPage';
 import { CompanyVisits } from './CompanyVisits';
+import { DataDocumentation } from './DataDocumentation';
 import { Results, Start } from './Registry';
 import { SavedViews } from './SavedViews';
 import { ApiError, operatorRequest, useRead, type Edition, type SavedView } from './api';
@@ -27,6 +28,7 @@ const routeScreen = euid ? 'company' : location.pathname === '/editii' ? 'change
   : location.pathname === '/analiza' ? 'analysis'
   : location.pathname === '/vizualizari' ? 'saved-views'
   : location.pathname === '/vizitate' ? 'company-visits'
+  : location.pathname === '/despre-date' ? 'data-documentation'
   : location.pathname === '/rezultate' || savedSlug ? 'results' : 'start';
 const theme = localStorage.getItem('companywatch-theme');
 document.documentElement.dataset.theme = theme === 'dark' || theme === 'light'
@@ -34,7 +36,7 @@ document.documentElement.dataset.theme = theme === 'dark' || theme === 'light'
 const screenTitles = {
   start: 'Caută firme', results: 'Rezultatele căutării', company: 'Profilul firmei',
   changelog: 'Compară ediții', analysis: 'Analiză ONRC', 'saved-views': 'Vizualizări salvate',
-  'company-visits': 'Firme vizitate',
+  'company-visits': 'Firme vizitate', 'data-documentation': 'Despre date',
 };
 
 function App() {
@@ -70,11 +72,13 @@ function App() {
   }, [pinned, screen, version]);
   const registry = { editions, selected, query };
   const account = <Account signedIn={signedIn === true} onChange={setSignedIn} />;
-  const awaitsEditions = screen !== 'start' && screen !== 'saved-views' && screen !== 'company-visits';
+  const awaitsEditions = screen !== 'start' && screen !== 'saved-views' && screen !== 'company-visits'
+    && screen !== 'data-documentation';
   return <Shell screen={screen} current={current} signedIn={signedIn === true} query={query} account={account}>
     {(awaitsEditions || screen === 'start') && load.state === 'error' && <Notice state="error" title="Edițiile nu s-au încărcat" retry={retry} error={load.error} />}
     {screen === 'start' && <Start {...registry} />}
     {screen === 'saved-views' && <SavedViews />}
+    {screen === 'data-documentation' && <DataDocumentation />}
     {screen === 'company-visits' && (signedIn
       ? <CompanyVisits onSessionExpired={setSignedIn} />
       : <>
