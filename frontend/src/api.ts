@@ -55,6 +55,19 @@ export type SavedSearch = {
   version_id: string;
   filters: Record<string, string | null>;
 };
+export type AnalysisFilters = {
+  group_by: 'county' | 'legal_form';
+  filter_value: string | null;
+  selected_group: { value: string | null } | null;
+};
+export type SavedAnalysis = {
+  kind: 'analysis';
+  slug: string;
+  version_id: string;
+  filters: AnalysisFilters;
+};
+export type SavedView = SavedSearch | SavedAnalysis;
+export type CountyCount = { county: string | null; legal_form: string | null; count: number };
 
 export class ApiError extends Error {
   constructor(public status: number, public retryAt: number) {

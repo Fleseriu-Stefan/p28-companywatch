@@ -38,7 +38,7 @@ try {
       for (const theme of ['light', 'dark']) {
         await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        await page.screenshot({ path: resolve(directory, `${name}.${theme}.png`), animations: 'disabled', fullPage: name === 'saved-search' });
+        await page.screenshot({ path: resolve(directory, `${name}.${theme}.png`), animations: 'disabled', fullPage: name !== 'sign-in' });
       }
     }
   }
@@ -47,7 +47,9 @@ try {
   let state = 'success';
   let signedIn = false;
   let saved;
+  let savedAnalysis;
   const slug = '1a2b3c4d5e6f';
+  const analysisSlug = 'abcdef012345';
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
     if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(new URL(request.url()));
@@ -68,6 +70,13 @@ try {
       await route.fulfill({ status: 401, json: { detail: 'Sign in.' } });
     } else if (path.endsWith('/saved-views')) {
       const body = route.request().postDataJSON();
+      if (body.kind === 'analysis') {
+        assert.equal(body.version_id, oldId);
+        assert.deepEqual(body.filters, { group_by: 'legal_form', filter_value: 'Brașov', selected_group: { value: 'SRL' } });
+        savedAnalysis = { ...body, slug: analysisSlug, created_at: '2026-11-29T00:00:00Z' };
+        await route.fulfill({ status: 201, json: savedAnalysis });
+        return;
+      }
       assert.equal(body.kind, 'search');
       assert.equal(body.version_id, oldId);
       assert.equal(body.filters.q, '42');
@@ -115,6 +124,13 @@ try {
       previous: { ...previous, euid: 'ROONRC.J01/30/2020', name: 'Firma dispărută' }, changed_fields: [] };
     const response = {
       '/versions': { items: state === 'empty' ? [] : editions },
+      '/aggregates': { by_county: [
+        { county: 'Brașov', legal_form: 'SRL', count: version === oldId ? 5 : 9 },
+        { county: 'Brașov', legal_form: 'SA', count: 2 },
+        { county: 'București', legal_form: 'SRL', count: 3 },
+        ...(state === 'long-text' ? [{ county: 'Județ sintetic cu o etichetă lungă', legal_form: 'Formă juridică sintetică cu o etichetă lungă', count: 3 }] : []),
+        { county: null, legal_form: null, count: 1 },
+      ] },
       '/company-filters': { version_id: version, legal_forms: ['SRL'], counties: ['Brașov'], localities: ['Municipiul Brașov'] },
       '/diff/summary': { comparison: state === 'empty' ? null : { previous_version_id: oldId, current_version_id: newId, added: 2, removed: 1, modified: 1 } },
       '/companies': {
@@ -127,6 +143,7 @@ try {
         next_cursor: diffFilter === 'changed' && !cursor ? 'diff-test-cursor' : null,
       },
       [`/saved-views/${slug}`]: saved,
+      [`/saved-views/${analysisSlug}`]: savedAnalysis,
       [`/companies/${encodeURIComponent(euid)}`]: state === 'empty' || (requestedDate && requestedDate < oldDate)
         ? { status: 'unavailable' }
         : requestedDate && requestedDate < newDate
@@ -226,9 +243,48 @@ try {
   await page.getByRole('button', { name: 'Compară', exact: true }).click();
   await page.getByText('Alege ediții în ordine cronologică', { exact: true }).waitFor();
 
+  await page.getByRole('link', { name: 'Analiză', exact: true }).click();
+  await page.getByRole('button', { name: 'SRL, 12 firme' }).waitFor();
+  const tracks = await page.locator('.analysis-bar svg').evaluateAll(elements => elements.map(element => {
+    const { x, width } = element.getBoundingClientRect();
+    return `${x}:${width}`;
+  }));
+  assert.equal(new Set(tracks).size, 1);
+  await page.locator('select[name="version"]').selectOption(oldId);
+  await page.getByRole('button', { name: 'SRL, 8 firme' }).waitFor();
+  await page.locator('select[name="group_by"]').selectOption('county');
+  await page.locator('select[name="filter_value"]').selectOption('SRL');
+  await page.getByRole('button', { name: 'Brașov, 5 firme' }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Indisponibil, 1 firmă' }).count(), 0);
+  await page.locator('select[name="group_by"]').selectOption('legal_form');
+  await page.locator('select[name="filter_value"]').selectOption('Brașov');
+  await page.getByRole('button', { name: 'SRL, 5 firme' }).press('Enter');
+  await page.getByText('Vezi datele', { exact: true }).click();
+  await page.getByRole('cell', { name: '5', exact: true }).waitFor();
+  assert.equal(await page.getByRole('rowheader', { name: 'SA', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Salvează vizualizarea' }).count(), 0);
+  await page.getByRole('button', { name: 'Contul meu' }).click();
+  await page.getByLabel('Email').fill('curator@example.test');
+  await page.getByLabel('Parolă').fill('synthetic-browser-fixture');
+  await page.getByRole('button', { name: 'Autentifică-te' }).click();
+  await page.getByRole('button', { name: 'Salvează vizualizarea' }).click();
+  assert.equal(await page.getByRole('link', { name: 'Deschide vizualizarea salvată' }).getAttribute('href'), `/v/${analysisSlug}`);
+  await page.getByRole('button', { name: 'Contul meu' }).click();
+  await page.getByRole('button', { name: 'Deconectează-te' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.goto(new URL(`/v/${analysisSlug}`, base).href);
+  const restoredBar = page.getByRole('button', { name: 'SRL, 5 firme' });
+  assert.equal(await restoredBar.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.getByRole('button', { name: 'Salvează vizualizarea' }).count(), 0);
+  assert.equal(new URL(page.url()).pathname, `/v/${analysisSlug}`);
+  if (captures) {
+    await page.getByText('Vezi datele', { exact: true }).click();
+    await captureSavedViewState('saved-analysis');
+  }
+
   if (captures) {
     const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath,
-      'DS-CW-istoric.company': companyPath, 'DS-CW-editii': '/editii' };
+      'DS-CW-istoric.company': companyPath, 'DS-CW-editii': '/editii', 'DS-CW-analiza': '/analiza' };
     for (const width of [360, 768, 1440]) {
       const directory = resolve(captures, String(width));
       await mkdir(directory, { recursive: true });
@@ -241,6 +297,7 @@ try {
             if (state === 'success' || state === 'long-text') {
               const ready = id.endsWith('.start') ? page.getByText('+2', { exact: true })
                 : id.endsWith('.results') ? page.locator('.result').first()
+                : id === 'DS-CW-analiza' ? page.locator('.analysis-bar').first()
                 : id === 'DS-CW-editii' ? page.locator('.changelog-row').first() : page.locator('.comparison').first();
               await ready.waitFor();
             } else {

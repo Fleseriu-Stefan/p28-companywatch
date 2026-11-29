@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Account } from './Account';
+import { Analysis } from './Analysis';
 import { Changelog } from './Changelog';
 import { CompanyPage } from './CompanyPage';
 import { Results, Start } from './Registry';
-import { ApiError, operatorRequest, useRead, type Edition, type SavedSearch } from './api';
+import { ApiError, operatorRequest, useRead, type Edition, type SavedView } from './api';
 import { Notice, Shell } from './components';
 import './design.css';
 
@@ -20,15 +21,16 @@ function companyEuid() {
 }
 const euid = companyEuid();
 const savedSlug = /^\/v\/([^/]+)$/.exec(location.pathname)?.[1];
-const screen = euid ? 'company' : location.pathname === '/editii' ? 'changelog'
+const routeScreen = euid ? 'company' : location.pathname === '/editii' ? 'changelog'
+  : location.pathname === '/analiza' ? 'analysis'
   : location.pathname === '/rezultate' || savedSlug ? 'results' : 'start';
 const theme = localStorage.getItem('companywatch-theme');
 document.documentElement.dataset.theme = theme === 'dark' || theme === 'light'
   ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-const screenTitle = {
-  start: 'Caută firme', results: 'Rezultatele căutării', company: 'Profilul firmei', changelog: 'Compară ediții',
-}[screen];
-document.title = screenTitle + ' · CompanyWatch';
+const screenTitles = {
+  start: 'Caută firme', results: 'Rezultatele căutării', company: 'Profilul firmei',
+  changelog: 'Compară ediții', analysis: 'Analiză ONRC',
+};
 
 function App() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -39,12 +41,16 @@ function App() {
     );
   }, []);
   const { load, retry } = useRead<{ items: Edition[] }>('/versions');
-  const saved = useRead<SavedSearch>(savedSlug ? `/saved-views/${encodeURIComponent(savedSlug)}` : null);
+  const saved = useRead<SavedView>(savedSlug ? `/saved-views/${encodeURIComponent(savedSlug)}` : null);
+  const savedView = saved.load.state === 'success' ? saved.load.data : undefined;
+  const savedAnalysis = savedView?.kind === 'analysis' ? savedView : undefined;
+  const screen = savedAnalysis ? 'analysis' : routeScreen;
+  const screenTitle = savedAnalysis ? 'Vizualizare salvată' : screenTitles[screen];
+  useEffect(() => { document.title = screenTitle + ' · CompanyWatch'; }, [screenTitle]);
   const query = savedSlug ? new URLSearchParams() : initialQuery;
-  if (savedSlug && saved.load.state === 'success') {
-    const view = saved.load.data;
-    for (const [key, value] of Object.entries(view.filters)) if (value) query.set(key, value);
-    query.set('version', view.version_id);
+  if (savedView?.kind === 'search') {
+    for (const [key, value] of Object.entries(savedView.filters)) if (value) query.set(key, value);
+    query.set('version', savedView.version_id);
   }
   const editions = load.state === 'success' ? load.data.items : [];
   const current = editions.find(edition => edition.current);
@@ -56,7 +62,7 @@ function App() {
     const url = new URL(location.href);
     url.searchParams.set('version', version);
     window.history.replaceState(null, '', url);
-  }, [pinned, version]);
+  }, [pinned, screen, version]);
   const registry = { editions, selected, query };
   const account = <Account signedIn={signedIn === true} onChange={setSignedIn} />;
   return <Shell screen={screen} current={current} historyLink={euid ? '#istoric' : undefined} query={query} account={account}>
@@ -64,14 +70,16 @@ function App() {
     {screen === 'start' && <Start {...registry} />}
     {screen !== 'start' && load.state !== 'success' && <h1>{screenTitle}</h1>}
     {screen !== 'start' && load.state === 'loading' && <Notice state="loading" title="Se încarcă edițiile ONRC" />}
-    {savedSlug && saved.load.state === 'loading' && <Notice state="loading" title="Se încarcă căutarea salvată" />}
+    {savedSlug && saved.load.state === 'loading' && <Notice state="loading" title="Se încarcă vizualizarea salvată" />}
     {savedSlug && saved.load.state === 'error' && (saved.load.error instanceof ApiError && saved.load.error.status === 404
-      ? <Notice state="empty" title="Căutarea salvată nu este disponibilă"><a href="/">Revino la căutare</a></Notice>
-      : <Notice state="error" title="Căutarea salvată nu s-a încărcat" retry={saved.retry} error={saved.load.error} />)}
+      ? <Notice state="empty" title="Vizualizarea salvată nu este disponibilă"><a href="/">Revino la căutare</a></Notice>
+      : <Notice state="error" title="Vizualizarea salvată nu s-a încărcat" retry={saved.retry} error={saved.load.error} />)}
     {screen === 'results' && load.state === 'success' && (!savedSlug || saved.load.state === 'success')
       && <Results {...registry} signedIn={signedIn === true} onSignOut={() => setSignedIn(false)} />}
     {euid && load.state === 'success' && <CompanyPage editions={editions} current={current} selected={selected} euid={euid} query={query} />}
     {screen === 'changelog' && load.state === 'success' && <Changelog editions={editions} current={current} query={query} />}
+    {screen === 'analysis' && load.state === 'success' && <Analysis editions={editions} current={current}
+      saved={savedAnalysis} signedIn={signedIn === true} onSignOut={() => setSignedIn(false)} />}
   </Shell>;
 }
 
