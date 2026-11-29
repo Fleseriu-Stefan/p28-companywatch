@@ -218,6 +218,20 @@ designs:
     states: [ready, loading, empty, error, success]
     themes: [light, dark]
     review_widths: [360, 768, 1440]
+  - id: DS-CW-vizitate
+    kind: screen
+    name: Firme vizitate
+    status: implemented
+    visual_review: pending
+    decision: D-022
+    layout_ref: DS-CW-vizualizari
+    implementation_source: ../../frontend/src/CompanyVisits.tsx
+    implementation_captures: screens/company-visits/
+    screenshot_pattern: "{width}/DS-CW-vizitate.success.{theme}.png"
+    review_roles: [curator, administrator]
+    states: [loading, empty, error, success, long-text, signed-out]
+    themes: [light, dark]
+    review_widths: [360, 768, 1440]
   - id: DS-CW-calitate
     kind: screen
     name: Calitatea datelor și ingestie

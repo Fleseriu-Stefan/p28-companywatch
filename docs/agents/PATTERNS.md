@@ -14,6 +14,7 @@
 - PATTERN-006 · Atomic admission under a key row lock · candidate
 - PATTERN-007 · Versioned approval for deferred ETL revalidation · candidate
 - PATTERN-008 · Verify the exported dashboard through Caddy · candidate
+- PATTERN-009 · Keep per-account history bounded under a row lock · candidate
 
 ---
 
@@ -75,3 +76,9 @@ No application patterns are approved for replication.
 - **Date:** 2026-11-28
 - **How:** Export the Vite build from the Docker static stage. Mount it read-only at the production Caddy file root in an isolated Compose check. Verify the HTML entry, a compiled asset, direct dashboard links and the API proxy together.
 - **Example:** `frontend/Dockerfile`, `deploy/Caddyfile` and `scripts/verify.py`.
+
+## PATTERN-009 · Keep per-account history bounded under a row lock
+- **Status:** candidate
+- **Date:** 2026-11-29
+- **How:** Lock the account row before changing its history. Upsert the visited company and trim older rows in one transaction. Use the same account lock when clearing the history so competing writes agree on the final state.
+- **Example:** `backend/app/api/company_visits.py` and `backend/tests/test_company_visits.py`.

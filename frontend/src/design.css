@@ -272,10 +272,10 @@ button[aria-disabled] small { font-size: 12px; white-space: nowrap }
 .analysis-bar[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: var(--ink-soft) }
 .analysis-bar:disabled { color: var(--text) }
 .analysis-bar:disabled[aria-pressed="true"] { color: var(--ink); background: var(--ink-soft) }
-.saved-views-list { margin-top: var(--space-4); padding: 0; list-style: none }
-.saved-views-list li { padding: var(--space-4) }
-.saved-views-list li + li { border-top: 1px solid var(--rule) }
-.saved-views-list a { max-width: 100%; overflow-wrap: anywhere }
+.directory-list { margin-top: var(--space-4); padding: 0; list-style: none }
+.directory-list li { padding: var(--space-4) }
+.directory-list li + li { border-top: 1px solid var(--rule) }
+.directory-list a { max-width: 100%; overflow-wrap: anywhere }
 @media (max-width: 1050px) {
   .company-columns { grid-template-columns: minmax(0, 1fr) }
 }

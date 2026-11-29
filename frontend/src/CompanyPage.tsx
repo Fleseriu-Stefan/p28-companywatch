@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { endpoint, formatDate, useRead, type Company, type DiffRow, type Edition, type Observed } from './api';
+import { endpoint, formatDate, operatorRequest, useRead, type Company, type DiffRow, type Edition, type Observed } from './api';
 import { Icon, Notice, SourceLink } from './components';
 
 export const companyFields: [Exclude<keyof Company, 'euid'>, string][] = [
@@ -152,8 +152,8 @@ function History({ editions, euid, current }: { editions: Edition[]; euid: strin
   </section>;
 }
 
-export function CompanyPage({ editions, current, selected, euid, query }: {
-  editions: Edition[]; current?: Edition; selected?: Edition; euid: string; query: URLSearchParams;
+export function CompanyPage({ editions, current, selected, euid, query, signedIn }: {
+  editions: Edition[]; current?: Edition; selected?: Edition; euid: string; query: URLSearchParams; signedIn: boolean;
 }) {
   const link = '/rezultate?' + query;
   const profile = useRead<Observed>(endpoint(`/companies/${encodeURIComponent(euid)}`, {
@@ -170,6 +170,14 @@ export function CompanyPage({ editions, current, selected, euid, query }: {
   const source = needsPinned ? selected?.source : observed?.source;
   const load = needsPinned ? pinned.load : profile.load;
   const retry = needsPinned ? pinned.retry : profile.retry;
+  const visitedEuid = company?.euid;
+  useEffect(() => {
+    if (signedIn && visitedEuid) {
+      void operatorRequest('/company-visits', { euid: visitedEuid }, { keepalive: true }).catch(() => {
+        // A visit write is independent of the public profile.
+      });
+    }
+  }, [signedIn, visitedEuid]);
   return <>
     <a className="back" href={link}>‹ Înapoi la rezultate</a>
     <section className="flow between company-head">

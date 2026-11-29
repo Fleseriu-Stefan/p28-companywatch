@@ -110,12 +110,20 @@ export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function operatorRequest(path: string, body?: object) {
-  return apiResponse('/api/v1' + path, body === undefined ? undefined : {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+export function operatorRequest(path: string, body?: object, options?: RequestInit) {
+  return apiResponse('/api/v1' + path, {
+    ...(body === undefined ? {} : {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }),
+    ...options,
   });
+}
+
+export async function readOperator<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await operatorRequest(path, undefined, { signal });
+  return response.json() as Promise<T>;
 }
 
 export type Load<T> =
@@ -123,7 +131,7 @@ export type Load<T> =
   | { state: 'success'; data: T }
   | { state: 'error'; error: unknown };
 
-export function useRead<T>(path: string | null, wait = 0) {
+export function useRead<T>(path: string | null, wait = 0, readData = read<T>) {
   const [attempt, setAttempt] = useState(0);
   const key = `${path}#${attempt}`;
   const [response, setResponse] = useState<{ key: string; value: Load<T> }>();
@@ -131,7 +139,7 @@ export function useRead<T>(path: string | null, wait = 0) {
     if (!path) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      read<T>(path, controller.signal).then(
+      readData(path, controller.signal).then(
         data => {
           if (!controller.signal.aborted) setResponse({ key, value: { state: 'success', data } });
         },
@@ -144,7 +152,7 @@ export function useRead<T>(path: string | null, wait = 0) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [key, path, wait]);
+  }, [key, path, readData, wait]);
   const load: Load<T> = response?.key === key ? response.value : { state: 'loading' };
   return { load, retry: () => setAttempt(value => value + 1) };
 }

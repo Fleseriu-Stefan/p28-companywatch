@@ -18,7 +18,7 @@ export function SavedViews() {
     {load.state === 'success' && views.length === 0 && <Notice state="empty" title="Nu există vizualizări salvate">
       <a href="/analiza">Deschide analiza</a>
     </Notice>}
-    {views.length > 0 && <ul className="panel saved-views-list" aria-label="Vizualizări disponibile">
+    {views.length > 0 && <ul className="panel directory-list" aria-label="Vizualizări disponibile">
       {views.map(view => <li className="flow between" key={view.slug}>
         <a className="button" href={`/v/${encodeURIComponent(view.slug)}`}><span>{view.slug}</span></a>
         <div className="flow">

@@ -476,6 +476,9 @@ pornește după aprobarea capturilor și a cadrelor Figma pentru Draft 2.
   Pe ecranele înguste, navigarea trece deasupra conținutului. Elementul activ
   folosește `ink-soft`, `ink` și `aria-current="page"`. Antetul include sigla,
   căutarea compactă în Rezultate și Profil, tema și autentificarea sau contul.
+  D-022 înlocuiește legătura din laterală cu „Firme vizitate” pentru curatorii
+  și administratorii autentificați. Profilul include în continuare istoricul
+  observat. „Firme vizitate” folosește dispunerea din „Vizualizări salvate”.
 - Rezultatele și tabelul de comparație folosesc caseta `ink-soft`, cu chenar
   `ink` 1,5 px, text 600 și pictogramă. Valoarea anterioară folosește text
   `muted` și tăiere `removed` de 2 px. Profilul păstrează ștampila rotită

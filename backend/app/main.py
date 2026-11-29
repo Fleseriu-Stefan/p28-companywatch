@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import Engine
 
 from app.api.auth import admin, auth, curator
+from app.api.company_visits import router as company_visits_router
 from app.api.health import router as health_router
 from app.api.onrc import ONRC_RESPONSES, external_router, web_router
 from app.api.onrc import router as onrc_router
@@ -40,6 +41,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     application.include_router(admin)
     application.include_router(curator)
     application.include_router(saved_view_writes)
+    application.include_router(company_visits_router)
     external_routes = APIRouter(tags=["Published ONRC data"], responses=ONRC_RESPONSES)
     external_routes.include_router(external_router)
     external_routes.include_router(onrc_router)
@@ -74,7 +76,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @application.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError):
         path = request.url.path
-        if path == "/api/v1/saved-views" or path.startswith(
+        if path in ("/api/v1/saved-views", "/api/v1/company-visits") or path.startswith(
             ("/api/v1/auth/", "/api/v1/admin/", "/api/v1/curator/")
         ):
             return JSONResponse(status_code=422, content={"detail": "Invalid operator request."})

@@ -11,6 +11,9 @@ from sqlalchemy import (
     String,
     Table,
 )
+from sqlalchemy.dialects.mysql import DATETIME
+
+from app.etl.models import BINARY_COLLATION
 
 metadata = MetaData()
 options = {"mysql_engine": "InnoDB", "mysql_charset": "utf8mb4"}
@@ -23,6 +26,14 @@ users = Table(
     Column("password_hash", String(255), nullable=False),
     Column("role", Enum("curator", "admin"), nullable=False),
     Column("active", Boolean, nullable=False),
+    **options,
+)
+company_visits = Table(
+    "company_visits",
+    metadata,
+    Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("euid", String(255, collation=BINARY_COLLATION), primary_key=True),
+    Column("last_visited_at", DATETIME(fsp=6), nullable=False),
     **options,
 )
 api_keys = Table(
