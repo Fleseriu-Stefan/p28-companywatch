@@ -43,6 +43,7 @@ draft2_review:
       screen: start
       mock: "mocks/registrul-onrc-draft2/index.html?screen=start"
       changelog_control_captures: screens/edition-changelog/
+      filter_loading_captures: screens/home-filter-loading/
       figma_frames:
         "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=137-2
         "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=140-2

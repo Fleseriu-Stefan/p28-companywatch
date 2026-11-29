@@ -104,8 +104,8 @@ export function Filters({ choices, initial }: { choices?: Choices; initial: URLS
   </div>;
 }
 
-export function SearchForm({ compact, choices, initial, diff }: {
-  compact?: boolean; choices?: Choices; initial: URLSearchParams; diff?: DiffSummary | null;
+export function SearchForm({ compact, choices, initial, diff, loadingChanges }: {
+  compact?: boolean; choices?: Choices; initial: URLSearchParams; diff?: DiffSummary | null; loadingChanges?: boolean;
 }) {
   const id = compact ? 'search-compact' : 'cauta';
   return <form role="search" action="/rezultate">
@@ -123,7 +123,9 @@ export function SearchForm({ compact, choices, initial, diff }: {
           ['removed', 'Firmele dispărute'],
         ] as const).map(([type, label]) => diff
           ? <a className="button chip" key={type} href={comparisonHref(diff.previous_version_id, diff.current_version_id, type)}>{label}</a>
-          : <Pending className="chip" key={type}>{label}</Pending>)}
+          : <button className="chip" type="button" disabled aria-busy={loadingChanges} key={type}>
+            {label} <small>{loadingChanges ? 'Se încarcă…' : 'Indisponibil'}</small>
+          </button>)}
       </div>
       <details><summary>Filtre avansate</summary><Filters choices={choices} initial={initial} /></details>
     </>}
