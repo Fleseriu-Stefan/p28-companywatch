@@ -34,7 +34,7 @@ function NavItem({ name, symbol, href, current }: {
 }
 
 export function Shell({ screen, children, current, historyLink, query, account }: {
-  screen: 'start' | 'results' | 'company' | 'changelog'; children: ReactNode; current?: Edition; historyLink?: string; query: URLSearchParams; account: ReactNode;
+  screen: 'start' | 'results' | 'company' | 'changelog' | 'analysis'; children: ReactNode; current?: Edition; historyLink?: string; query: URLSearchParams; account: ReactNode;
 }) {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
   const [hash, setHash] = useState(location.hash);
@@ -62,11 +62,11 @@ export function Shell({ screen, children, current, historyLink, query, account }
     <div className="layout">
       <nav aria-label="Navigare principală">
         <p>Companii</p>
-        <NavItem name="Caută firme" symbol="search" href="/" current={screen !== 'changelog' && (screen !== 'company' || hash !== '#istoric')} />
+        <NavItem name="Caută firme" symbol="search" href="/" current={screen === 'start' || screen === 'results' || (screen === 'company' && hash !== '#istoric')} />
         <NavItem name="Istoric observat" symbol="history" href={historyLink ?? '/#cauta'} current={hash === '#istoric'} />
         <p>Date ONRC</p>
         <NavItem name="Compară ediții" symbol="diff" href="/editii" current={screen === 'changelog'} />
-        <NavItem name="Analiză" symbol="chart" />
+        <NavItem name="Analiză" symbol="chart" href="/analiza" current={screen === 'analysis'} />
         <NavItem name="Vizualizări salvate" symbol="saved" />
         <p>Resurse</p>
         <NavItem name="API și surse" symbol="code" href="/docs" />

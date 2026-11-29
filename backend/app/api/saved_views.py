@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, field_validator
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -38,18 +38,52 @@ class SearchFilters(BaseModel):
         return value
 
 
-class NewView(BaseModel):
+class SelectedGroup(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["search"]
-    filters: SearchFilters
+    value: str | None = Field(min_length=1, max_length=255)
+
+
+class AnalysisFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    group_by: Literal["county", "legal_form"]
+    filter_value: str | None = Field(None, min_length=1, max_length=255)
+    selected_group: SelectedGroup | None = None
+
+
+class ViewInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     version_id: UUID | None = None
 
 
-class SavedView(NewView):
-    version_id: UUID
+class NewSearch(ViewInput):
+    kind: Literal["search"]
+    filters: SearchFilters
+
+
+class NewAnalysis(ViewInput):
+    kind: Literal["analysis"]
+    filters: AnalysisFilters
+
+
+class SavedFields(BaseModel):
     slug: str
     created_at: datetime
+
+
+class SavedSearch(NewSearch, SavedFields):
+    version_id: UUID
+
+
+class SavedAnalysis(NewAnalysis, SavedFields):
+    version_id: UUID
+
+
+NewView = Annotated[NewSearch | NewAnalysis, Field(discriminator="kind")]
+SavedView = Annotated[SavedSearch | SavedAnalysis, Field(discriminator="kind")]
+saved_view_model = TypeAdapter(SavedView)
 
 
 @write.post("", response_model=SavedView, status_code=201)
@@ -71,7 +105,7 @@ def save_view(body: NewView, request: Request, response: Response):
     except SQLAlchemyError:
         raise unavailable() from None
     response.headers["Cache-Control"] = "no-store"
-    return SavedView.model_validate(dict(row, created_at=created))
+    return saved_view_model.validate_python(dict(row, created_at=created))
 
 
 @public.get("/{slug}", response_model=SavedView)
@@ -89,5 +123,7 @@ def load_view(
     )
     if row is None:
         raise HTTPException(404, "Saved view is unavailable.")
-    saved = SavedView.model_validate(dict(row, created_at=row["created_at"].replace(tzinfo=UTC)))
+    saved = saved_view_model.validate_python(
+        dict(row, created_at=row["created_at"].replace(tzinfo=UTC))
+    )
     return conditional(request, response, if_none_match, saved)

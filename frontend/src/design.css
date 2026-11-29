@@ -262,6 +262,18 @@ button[aria-disabled] small { font-size: 12px; white-space: nowrap }
 .changelog-table .badge.added { color: var(--added) }
 .changelog-table .badge.removed { color: var(--removed) }
 .changelog-table .badge.changed { color: var(--changed) }
+.analysis-heading { margin-bottom: var(--space-4) }
+.analysis-filters, .analysis-chart { padding: var(--space-4) }
+.analysis-filters { max-width: none }
+.analysis-chart > p { margin: var(--space-2) 0 var(--space-4) }
+.analysis-bars { display: grid; gap: var(--space-2) }
+.analysis-bar { display: grid; width: 100%; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 8ch; gap: var(--space-3); align-items: center; text-align: left }
+.analysis-bar span { overflow-wrap: anywhere }
+.analysis-bar b { text-align: right; overflow-wrap: anywhere }
+.analysis-bar svg { display: block; width: 100%; height: var(--space-3); border-radius: var(--radius-pill); background: var(--ink-soft); fill: var(--ink) }
+.analysis-bar[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: var(--ink-soft) }
+.analysis-bar:disabled { color: var(--text) }
+.analysis-bar:disabled[aria-pressed="true"] { color: var(--ink); background: var(--ink-soft) }
 @media (max-width: 1050px) {
   .company-columns { grid-template-columns: minmax(0, 1fr) }
 }

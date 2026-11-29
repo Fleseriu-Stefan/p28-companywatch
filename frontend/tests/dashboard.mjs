@@ -38,7 +38,7 @@ try {
       for (const theme of ['light', 'dark']) {
         await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        await page.screenshot({ path: resolve(directory, `${name}.${theme}.png`), animations: 'disabled', fullPage: name === 'saved-search' });
+        await page.screenshot({ path: resolve(directory, `${name}.${theme}.png`), animations: 'disabled', fullPage: name !== 'sign-in' });
       }
     }
   }
@@ -128,6 +128,7 @@ try {
         { county: 'Brașov', legal_form: 'SRL', count: version === oldId ? 5 : 9 },
         { county: 'Brașov', legal_form: 'SA', count: 2 },
         { county: 'București', legal_form: 'SRL', count: 3 },
+        ...(state === 'long-text' ? [{ county: 'Județ sintetic cu o etichetă lungă', legal_form: 'Formă juridică sintetică cu o etichetă lungă', count: 3 }] : []),
         { county: null, legal_form: null, count: 1 },
       ] },
       '/company-filters': { version_id: version, legal_forms: ['SRL'], counties: ['Brașov'], localities: ['Municipiul Brașov'] },
@@ -244,6 +245,11 @@ try {
 
   await page.getByRole('link', { name: 'Analiză', exact: true }).click();
   await page.getByRole('button', { name: 'SRL, 12 firme' }).waitFor();
+  const tracks = await page.locator('.analysis-bar svg').evaluateAll(elements => elements.map(element => {
+    const { x, width } = element.getBoundingClientRect();
+    return `${x}:${width}`;
+  }));
+  assert.equal(new Set(tracks).size, 1);
   await page.locator('select[name="version"]').selectOption(oldId);
   await page.getByRole('button', { name: 'SRL, 8 firme' }).waitFor();
   await page.locator('select[name="group_by"]').selectOption('county');
@@ -271,10 +277,14 @@ try {
   assert.equal(await restoredBar.getAttribute('aria-pressed'), 'true');
   assert.equal(await page.getByRole('button', { name: 'Salvează vizualizarea' }).count(), 0);
   assert.equal(new URL(page.url()).pathname, `/v/${analysisSlug}`);
+  if (captures) {
+    await page.getByText('Vezi datele', { exact: true }).click();
+    await captureSavedViewState('saved-analysis');
+  }
 
   if (captures) {
     const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath,
-      'DS-CW-istoric.company': companyPath, 'DS-CW-editii': '/editii' };
+      'DS-CW-istoric.company': companyPath, 'DS-CW-editii': '/editii', 'DS-CW-analiza': '/analiza' };
     for (const width of [360, 768, 1440]) {
       const directory = resolve(captures, String(width));
       await mkdir(directory, { recursive: true });
@@ -287,6 +297,7 @@ try {
             if (state === 'success' || state === 'long-text') {
               const ready = id.endsWith('.start') ? page.getByText('+2', { exact: true })
                 : id.endsWith('.results') ? page.locator('.result').first()
+                : id === 'DS-CW-analiza' ? page.locator('.analysis-bar').first()
                 : id === 'DS-CW-editii' ? page.locator('.changelog-row').first() : page.locator('.comparison').first();
               await ready.waitFor();
             } else {
