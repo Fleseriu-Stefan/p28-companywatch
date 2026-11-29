@@ -61,6 +61,7 @@ draft2_review:
     - id: DS-CW-istoric
       screen: company
       mock: "mocks/registrul-onrc-draft2/index.html?screen=company"
+      implementation_note: "Open validity intervals display ‘până în prezent’ in the observation panel."
       figma_frames:
         "1440-light": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=139-2
         "1440-dark": https://www.figma.com/design/yU5n5lYExD2GhB9zlCaddl?node-id=142-2

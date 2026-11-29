@@ -3,6 +3,7 @@ from decimal import Decimal
 from sqlalchemy import Integer, Numeric, and_, case, func, or_, select
 
 from app.api.onrc_models import EditionSource, QualityCounts
+from app.etl.diff import FIELDS
 from app.etl.models import companies, publications, versions
 from app.etl.service import DATASET
 
@@ -87,6 +88,55 @@ def lookup_company(connection, version_id, euid):
         .mappings()
         .one_or_none()
     )
+
+
+def observed_interval(connection, edition, euid):
+    # Keep one snapshot per date, including dates where this EUID is absent.
+    editions = (
+        select(versions.c.edition, func.max(versions.c.id).label("version_id"))
+        .where(PUBLISHED)
+        .group_by(versions.c.edition)
+        .subquery()
+    )
+    fields = companies.c
+    order = editions.c.edition
+    changed = or_(
+        *(
+            ~fields[field].is_not_distinct_from(func.lag(fields[field]).over(order_by=order))
+            for field in FIELDS
+        )
+    )
+    boundaries = (
+        select(
+            order,
+            func.lead(order).over(order_by=order).label("next_edition"),
+            case((changed, 1), else_=0).label("starts_interval"),
+        )
+        .select_from(
+            editions.outerjoin(
+                companies, (fields.version_id == editions.c.version_id) & (fields.euid == euid)
+            )
+        )
+        .subquery()
+    )
+    # Each change, including presence/absence, starts a new interval.
+    grouped = select(
+        boundaries.c.edition,
+        boundaries.c.next_edition,
+        func.sum(boundaries.c.starts_interval)
+        .over(order_by=boundaries.c.edition, rows=(None, 0))
+        .label("interval_id"),
+    ).subquery()
+    intervals = select(
+        grouped.c.edition,
+        func.min(grouped.c.edition).over(partition_by=grouped.c.interval_id).label("valid_from"),
+        func.last_value(grouped.c.next_edition)
+        .over(partition_by=grouped.c.interval_id, order_by=grouped.c.edition, rows=(None, None))
+        .label("valid_to"),
+    ).subquery()
+    return connection.execute(
+        select(intervals.c.valid_from, intervals.c.valid_to).where(intervals.c.edition == edition)
+    ).one()
 
 
 def company_selection(version_id, query):

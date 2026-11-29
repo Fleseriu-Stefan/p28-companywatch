@@ -119,6 +119,7 @@ function History({ editions, euid, current }: { editions: Edition[]; euid: strin
   const label = shortDate.format(new Date(position * day));
   const { load, retry } = useRead<Observed>(endpoint(`/companies/${encodeURIComponent(euid)}`, { as_of: date }), 250);
   const observed = load.state === 'success' ? load.data : null;
+  const sourceEdition = editions.find(edition => edition.version_id === observed?.version_id)?.edition;
   const observedLocation = [observed?.company?.county, observed?.company?.locality].filter(Boolean).join(', ');
   return <section className="history" id="istoric">
     <h2>Unde era firma la o anumită dată</h2>
@@ -141,8 +142,8 @@ function History({ editions, euid, current }: { editions: Edition[]; euid: strin
         {observed.status === 'present' ? 'Observat' : observed.status === 'absent' ? 'Absentă' : 'Indisponibil'}
       </span>
       {observed.valid_from && <p className="muted">
-        Valabil din {formatDate(observed.valid_from)}{observed.valid_to ? ` până la ${formatDate(observed.valid_to)} (exclusiv)` : ''}.
-        {observed.source && <> <SourceLink source={observed.source} edition={observed.valid_from} /> · {formatDate(observed.valid_from)}</>}
+        Valabil din {formatDate(observed.valid_from)}{observed.valid_to ? ` până la ${formatDate(observed.valid_to)} (exclusiv)` : ' până în prezent'}.
+        {observed.source && <> <SourceLink source={observed.source} edition={sourceEdition} />{sourceEdition && ` · ${formatDate(sourceEdition)}`}</>}
       </p>}
       {observed.status === 'unavailable' && <p className="muted">
         {first ? `Prima ediție disponibilă este din ${formatDate(first)}.` : 'Istoricul apare când este publicată o ediție.'}
@@ -165,7 +166,7 @@ export function CompanyPage({ editions, current, selected, euid, query }: {
     ? diffPath(euid, selected.version_id, selected.version_id) : null);
   const company = needsPinned ? (pinned.load.state === 'success' ? pinned.load.data.items[0]?.current : null) : observed?.company;
   const edition = needsPinned ? selected : editions.find(item => item.version_id === observed?.version_id);
-  const from = needsPinned ? selected?.edition : observed?.valid_from;
+  const from = edition?.edition;
   const source = needsPinned ? selected?.source : observed?.source;
   const load = needsPinned ? pinned.load : profile.load;
   const retry = needsPinned ? pinned.retry : profile.retry;

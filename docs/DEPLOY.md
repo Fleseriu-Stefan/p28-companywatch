@@ -158,6 +158,18 @@ sudo docker build --target static --output type=local,dest=frontend/dist ./front
 prod up -d --build --force-recreate --wait --wait-timeout 180
 ```
 
+When building the frontend into a temporary directory for a staged release, the
+Docker export can create `dist` owned by root with mode `700`. Run `chown` as
+soon as the build completes so the deploy user can check `index.html` and copy
+the assets.
+
+```bash
+work=$(mktemp -d)
+sudo docker build --target static --output "type=local,dest=$work/dist" ./frontend
+sudo chown -R -- "$(id -u):$(id -g)" "$work/dist"
+test -s "$work/dist/index.html"
+```
+
 ### 5.1 Apply the authentication release
 
 Run the block on the VM in Bash as `azureuser`, with the verified merge SHA as
