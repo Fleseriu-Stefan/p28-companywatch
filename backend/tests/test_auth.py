@@ -15,6 +15,7 @@ LOGOUT = "/api/v1/auth/logout"
 CURATORS = "/api/v1/admin/curators"
 KEYS = "/api/v1/admin/api-keys"
 REVIEW = "/api/v1/curator/versions"
+SOURCE_CHECKS = "/api/v1/curator/source-checks"
 EXTERNAL = "/api/v1/versions"
 WEB = "/api/web/v1/versions"
 BASE_URL = "https://testserver"
@@ -63,6 +64,7 @@ def test_role_matrix_and_key_lifecycle(engine, auth):
     admin, _, curator, password = auth
     assert admin.get(ME).json()["role"] == "admin"
     assert admin.get(REVIEW).status_code == 403
+    assert admin.get(SOURCE_CHECKS).status_code == 403
     assert admin.delete(f"{CURATORS}/{admin.get(ME).json()['id']}").status_code == 404
 
     listed = admin.post(KEYS, json={"owner_id": curator["id"], "name": "fixture"})
@@ -90,6 +92,13 @@ def test_role_matrix_and_key_lifecycle(engine, auth):
         )
         assert other.get(ME).json()["role"] == "curator"
         assert other.get(REVIEW).status_code == 200
+        checks = other.get(SOURCE_CHECKS)
+        assert checks.status_code == 200
+        assert checks.headers["cache-control"] == "no-store"
+        assert checks.json()["items"] == [
+            {"edition": "2026-10-19", "checked_at": None, "result": None},
+            {"edition": "2026-11-04", "checked_at": None, "result": None},
+        ]
         assert other.get(EXTERNAL).status_code == 401
         assert (
             other.post(CURATORS, json={"email": curator["email"], "role": "admin"}).status_code

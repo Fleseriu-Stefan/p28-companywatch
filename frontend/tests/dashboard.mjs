@@ -73,6 +73,11 @@ try {
     }
     if (!signedIn) {
       await route.fulfill({ status: 401, json: { detail: 'Sign in.' } });
+    } else if (path.endsWith('/curator/source-checks')) {
+      await route.fulfill({ json: { items: [
+        { edition: oldDate, checked_at: '2026-11-29T19:00:34Z', result: 'unchanged' },
+        { edition: newDate, checked_at: '2026-11-29T19:00:34Z', result: 'changed' },
+      ] } });
     } else if (path.endsWith('/company-visits')) {
       const method = route.request().method();
       if (method === 'POST') {
@@ -213,6 +218,7 @@ try {
     'EUID', 'CUI', 'Nr. înmatriculare', 'Denumire', 'Formă juridică', 'Județ', 'Localitate', 'Data înmatriculării',
   ]);
   assert.equal(await dataPage.getByRole('link', { name: 'Documentația API' }).getAttribute('href'), '/docs');
+  assert.equal(await dataPage.getByRole('heading', { name: 'Verificarea sursei ONRC' }).count(), 0);
   await captureSavedViewState('DS-CW-api.success');
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.getByRole('searchbox').fill('42');
@@ -277,6 +283,11 @@ try {
   const savedLink = page.getByRole('link', { name: 'Deschide căutarea salvată' });
   assert.equal(await savedLink.getAttribute('href'), `/v/${slug}`);
   await captureSavedViewState('saved-search');
+  await page.getByRole('link', { name: 'API și surse' }).click();
+  await page.getByRole('heading', { name: 'Verificarea sursei ONRC' }).waitFor();
+  await page.getByText('Modificată', { exact: true }).waitFor();
+  await page.getByText('Neschimbată', { exact: true }).waitFor();
+  await captureSavedViewState('DS-CW-api.curator');
   await page.getByRole('button', { name: 'Contul meu' }).click();
   await page.getByRole('button', { name: 'Deconectează-te' }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
@@ -459,7 +470,7 @@ try {
     }
   }
   assert(requests.every(url => url.pathname.startsWith('/api/web/v1/')
-    || /^\/api\/v1\/(auth\/(me|login|logout)|saved-views|company-visits)$/.test(url.pathname)));
+    || /^\/api\/v1\/(auth\/(me|login|logout)|saved-views|company-visits|curator\/source-checks)$/.test(url.pathname)));
   assert.deepEqual(errors, []);
   console.log('Dashboard browser checks passed.');
 } finally {
