@@ -29,6 +29,19 @@ const companyPath = '/firma/' + encodeURIComponent(euid);
 
 try {
   const page = await browser.newPage({ locale: 'ro-RO', reducedMotion: 'reduce' });
+  async function captureSavedViewState(name) {
+    if (!captures) return;
+    for (const width of [360, 768, 1440]) {
+      const directory = resolve(captures, String(width));
+      await mkdir(directory, { recursive: true });
+      await page.setViewportSize({ width, height: 950 });
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        await page.screenshot({ path: resolve(directory, `${name}.${theme}.png`), animations: 'disabled', fullPage: name === 'saved-search' });
+      }
+    }
+  }
   const errors = [];
   const requests = [];
   let state = 'success';
@@ -162,6 +175,7 @@ try {
   await page.getByRole('link', { name: company.name }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Salvează căutarea' }).count(), 0);
   await page.getByRole('button', { name: 'Contul meu' }).click();
+  await captureSavedViewState('sign-in');
   await page.getByLabel('Email').fill('curator@example.test');
   await page.getByLabel('Parolă').fill('synthetic-browser-fixture');
   await page.getByRole('button', { name: 'Autentifică-te' }).click();
@@ -169,18 +183,18 @@ try {
   await saveSearch.click();
   const savedLink = page.getByRole('link', { name: 'Deschide căutarea salvată' });
   assert.equal(await savedLink.getAttribute('href'), `/v/${slug}`);
-  if (captures) {
-    await mkdir(captures, { recursive: true });
-    await page.screenshot({ path: resolve(captures, 'saved-search.png'), fullPage: true });
-  }
+  await captureSavedViewState('saved-search');
   await page.getByRole('button', { name: 'Contul meu' }).click();
   await page.getByRole('button', { name: 'Deconectează-te' }).click();
-  await page.reload();
-  requests.length = 0;
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  const beforeOpeningSaved = requests.length;
   await page.goto(new URL(`/v/${slug}`, base).href);
   await page.getByRole('link', { name: company.name }).waitFor();
-  assert(requests.some(url => url.pathname.endsWith('/companies') && url.searchParams.get('version') === oldId
+  assert(requests.slice(beforeOpeningSaved).some(url => url.pathname.endsWith('/companies') && url.searchParams.get('version') === oldId
     && url.searchParams.get('county') === 'Brașov' && url.searchParams.get('sort') === 'cui_desc'));
+  const savedCounty = page.locator('select[name="county"]');
+  await page.locator('select[name="form"] option').filter({ hasText: 'SRL' }).waitFor({ state: 'attached' });
+  assert.equal(await savedCounty.inputValue(), 'Brașov');
   assert.equal(new URL(page.url()).pathname, `/v/${slug}`);
 
   if (captures) {

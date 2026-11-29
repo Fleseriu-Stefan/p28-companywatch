@@ -52,7 +52,8 @@ revision with the application's heads. The original M1 revision is
 `0001_baseline`. M2 adds `0002_etl`, and the visitor API adds search indexes
 in `0003_public_api_indexes`. Authentication and key usage storage are added by
 `0004_auth_access`. Revision `0005_schema_review` adds per-version source schema
-and mapping metadata.
+and mapping metadata. Revision `0006_saved_views` adds saved view kinds and JSON
+filters pinned to a published version by foreign key.
 [Health contract C-001](CONTRACTS.md#c-001--health-and-api-documentation)
 
 ## M2 ingest and publication

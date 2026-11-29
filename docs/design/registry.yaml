@@ -37,6 +37,7 @@ draft2_review:
     sources:
       start_results: ../../frontend/src/Registry.tsx
       company_history: ../../frontend/src/CompanyPage.tsx
+    saved_search_captures: screens/saved-search-views/
   screens:
     - id: DS-CW-registru
       screen: start

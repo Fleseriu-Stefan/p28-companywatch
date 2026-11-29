@@ -1,0 +1,93 @@
+from datetime import UTC, datetime
+from secrets import token_hex
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.api.auth import operator, same_origin, unavailable
+from app.api.onrc import Database, IfNoneMatch, WebSort, conditional
+from app.api.onrc_queries import current_version_id, get_version
+from app.etl.models import saved_views
+
+public = APIRouter(prefix="/saved-views")
+write = APIRouter(
+    prefix="/api/v1/saved-views",
+    tags=["Saved views"],
+    dependencies=[Depends(operator), Depends(same_origin)],
+)
+
+
+class SearchFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    q: str | None = Field(None, min_length=1, max_length=255)
+    form: str | None = Field(None, min_length=1, max_length=255)
+    county: str | None = Field(None, min_length=1, max_length=255)
+    locality: str | None = Field(None, min_length=1, max_length=255)
+    sort: WebSort = "name"
+
+    @field_validator("q")
+    @classmethod
+    def limit_cui_length(cls, value):
+        if value and value.isascii() and value.isdecimal() and len(value) > 64:
+            raise ValueError("A CUI can have at most 64 digits.")
+        return value
+
+
+class NewView(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["search"]
+    filters: SearchFilters
+    version_id: UUID | None = None
+
+
+class SavedView(NewView):
+    version_id: UUID
+    slug: str
+    created_at: datetime
+
+
+@write.post("", response_model=SavedView, status_code=201)
+def save_view(body: NewView, request: Request, response: Response):
+    try:
+        with request.app.state.engine.begin() as connection:
+            version = str(body.version_id) if body.version_id else current_version_id(connection)
+            if version is None or get_version(connection, version) is None:
+                raise HTTPException(404, "Published version is unavailable.")
+            created = datetime.now(UTC)
+            row = dict(
+                slug=token_hex(12),
+                kind=body.kind,
+                filters=body.filters.model_dump(),
+                version_id=version,
+                created_at=created.replace(tzinfo=None),
+            )
+            connection.execute(saved_views.insert().values(**row))
+    except SQLAlchemyError:
+        raise unavailable() from None
+    response.headers["Cache-Control"] = "no-store"
+    return SavedView.model_validate(dict(row, created_at=created))
+
+
+@public.get("/{slug}", response_model=SavedView)
+def load_view(
+    slug: Annotated[str, Path(max_length=64)],
+    request: Request,
+    database: Database,
+    response: Response,
+    if_none_match: IfNoneMatch = None,
+):
+    row = (
+        database.execute(select(saved_views).where(saved_views.c.slug == slug))
+        .mappings()
+        .one_or_none()
+    )
+    if row is None:
+        raise HTTPException(404, "Saved view is unavailable.")
+    saved = SavedView.model_validate(dict(row, created_at=row["created_at"].replace(tzinfo=UTC)))
+    return conditional(request, response, if_none_match, saved)

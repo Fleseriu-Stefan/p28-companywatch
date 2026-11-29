@@ -1,12 +1,13 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Account } from './Account';
 import { CompanyPage } from './CompanyPage';
 import { Results, Start } from './Registry';
-import { useRead, type Edition } from './api';
+import { ApiError, operatorRequest, useRead, type Edition, type SavedSearch } from './api';
 import { Notice, Shell } from './components';
 import './design.css';
 
-const query = new URLSearchParams(location.search);
+const initialQuery = new URLSearchParams(location.search);
 const companyPrefix = '/firma/';
 function companyEuid() {
   if (!location.pathname.startsWith(companyPrefix)) return null;
@@ -17,7 +18,8 @@ function companyEuid() {
   }
 }
 const euid = companyEuid();
-const screen = euid ? 'company' : location.pathname === '/rezultate' ? 'results' : 'start';
+const savedSlug = /^\/v\/([^/]+)$/.exec(location.pathname)?.[1];
+const screen = euid ? 'company' : location.pathname === '/rezultate' || savedSlug ? 'results' : 'start';
 const theme = localStorage.getItem('companywatch-theme');
 document.documentElement.dataset.theme = theme === 'dark' || theme === 'light'
   ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
@@ -26,25 +28,45 @@ document.title = ({
 })[screen] + ' · CompanyWatch';
 
 function App() {
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    operatorRequest('/auth/me').then(
+      () => setSignedIn(current => current ?? true),
+      () => setSignedIn(current => current ?? false),
+    );
+  }, []);
   const { load, retry } = useRead<{ items: Edition[] }>('/versions');
+  const saved = useRead<SavedSearch>(savedSlug ? `/saved-views/${encodeURIComponent(savedSlug)}` : null);
+  const query = savedSlug ? new URLSearchParams() : initialQuery;
+  if (savedSlug && saved.load.state === 'success') {
+    const view = saved.load.data;
+    for (const [key, value] of Object.entries(view.filters)) if (value) query.set(key, value);
+    query.set('version', view.version_id);
+  }
   const editions = load.state === 'success' ? load.data.items : [];
   const current = editions.find(edition => edition.current);
   const pinned = query.get('version');
   const selected = pinned ? editions.find(edition => edition.version_id === pinned) : current;
   const version = selected?.version_id;
   useEffect(() => {
-    if (screen !== 'results' || pinned || !version) return;
+    if (screen !== 'results' || savedSlug || pinned || !version) return;
     const url = new URL(location.href);
     url.searchParams.set('version', version);
     window.history.replaceState(null, '', url);
   }, [pinned, version]);
   const registry = { editions, selected, query };
-  return <Shell screen={screen} current={current} historyLink={euid ? '#istoric' : undefined} query={query}>
+  const account = <Account signedIn={signedIn === true} onChange={setSignedIn} />;
+  return <Shell screen={screen} current={current} historyLink={euid ? '#istoric' : undefined} query={query} account={account}>
     {load.state === 'error' && <Notice state="error" title="Edițiile nu s-au încărcat" retry={retry} error={load.error} />}
     {screen === 'start' && <Start {...registry} />}
     {screen !== 'start' && load.state !== 'success' && <h1>{screen === 'results' ? 'Rezultatele căutării' : 'Profilul firmei'}</h1>}
     {screen !== 'start' && load.state === 'loading' && <Notice state="loading" title="Se încarcă edițiile ONRC" />}
-    {screen === 'results' && load.state === 'success' && <Results {...registry} />}
+    {savedSlug && saved.load.state === 'loading' && <Notice state="loading" title="Se încarcă căutarea salvată" />}
+    {savedSlug && saved.load.state === 'error' && (saved.load.error instanceof ApiError && saved.load.error.status === 404
+      ? <Notice state="empty" title="Căutarea salvată nu este disponibilă"><a href="/">Revino la căutare</a></Notice>
+      : <Notice state="error" title="Căutarea salvată nu s-a încărcat" retry={saved.retry} error={saved.load.error} />)}
+    {screen === 'results' && load.state === 'success' && (!savedSlug || saved.load.state === 'success')
+      && <Results {...registry} signedIn={signedIn === true} onSignOut={() => setSignedIn(false)} />}
     {euid && load.state === 'success' && <CompanyPage editions={editions} current={current} selected={selected} euid={euid} query={query} />}
   </Shell>;
 }
