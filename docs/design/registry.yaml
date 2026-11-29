@@ -222,7 +222,8 @@ designs:
     kind: screen
     name: Firme vizitate
     status: implemented
-    visual_review: pending
+    visual_review: approved
+    approved_on: "2026-11-29"
     decision: D-022
     layout_ref: DS-CW-vizualizari
     implementation_source: ../../frontend/src/CompanyVisits.tsx

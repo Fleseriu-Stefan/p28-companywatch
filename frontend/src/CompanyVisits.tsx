@@ -2,10 +2,18 @@ import { useEffect, useState } from 'react';
 import { ApiError, operatorRequest, readOperator, useRead } from './api';
 import { Notice } from './components';
 
-type Visit = { euid: string; name: string; last_visited_at: string };
+type Visit = {
+  euid: string;
+  name: string;
+  last_visited_at: string;
+  cui: string | null;
+  county: string | null;
+  locality: string | null;
+};
 
 const visitedAt = new Intl.DateTimeFormat('ro-RO', {
-  dateStyle: 'short', timeStyle: 'medium', timeZone: 'UTC',
+  timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', year: 'numeric',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 
 export function CompanyVisits({ onSessionExpired }: { onSessionExpired: (signedIn: false) => void }) {
@@ -45,10 +53,16 @@ export function CompanyVisits({ onSessionExpired }: { onSessionExpired: (signedI
     {load.state === 'error' && !sessionExpired && <Notice state="error" title="Firmele vizitate nu s-au încărcat" retry={retry} error={load.error} />}
     {load.state === 'success' && visits.length === 0 && <Notice state="empty" title="Nu ai vizitat încă nicio firmă." />}
     {visits.length > 0 && <ul className="panel directory-list" aria-label="Firme vizitate">
-      {visits.map(visit => <li className="flow between" key={visit.euid}>
-        <a className="button" href={`/firma/${encodeURIComponent(visit.euid)}`}><span>{visit.name}</span></a>
-        <small>Vizitată la <time dateTime={visit.last_visited_at}>{visitedAt.format(new Date(visit.last_visited_at))} UTC</time></small>
-      </li>)}
+      {visits.map(visit => {
+        const details = [visit.cui && `CUI ${visit.cui}`, visit.county, visit.locality].filter(Boolean).join(' · ');
+        return <li className="flow between" key={visit.euid}>
+          <div className="visit-company">
+            <a className="button" href={`/firma/${encodeURIComponent(visit.euid)}`}><span>{visit.name}</span></a>
+            {details && <small className="muted">{details}</small>}
+          </div>
+          <small>Vizitată la <time dateTime={visit.last_visited_at}>{visitedAt.format(new Date(visit.last_visited_at))}</time></small>
+        </li>;
+      })}
     </ul>}
   </>;
 }

@@ -276,6 +276,8 @@ button[aria-disabled] small { font-size: 12px; white-space: nowrap }
 .directory-list li { padding: var(--space-4) }
 .directory-list li + li { border-top: 1px solid var(--rule) }
 .directory-list a { max-width: 100%; overflow-wrap: anywhere }
+.visit-company { min-width: 0; max-width: 100% }
+.visit-company small { display: block; margin-top: var(--space-1); overflow-wrap: anywhere }
 @media (max-width: 1050px) {
   .company-columns { grid-template-columns: minmax(0, 1fr) }
 }

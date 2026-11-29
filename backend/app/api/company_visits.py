@@ -7,7 +7,7 @@ from sqlalchemy.dialects.mysql import insert
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import Operator, operator, same_origin, unavailable
-from app.api.onrc_queries import PUBLISHED
+from app.api.onrc_queries import PUBLISHED, current_version_id
 from app.auth.models import company_visits, users
 from app.etl.models import companies, versions
 
@@ -32,6 +32,9 @@ class Visit(BaseModel):
     euid: str
     name: str
     last_visited_at: datetime
+    cui: str | None
+    county: str | None
+    locality: str | None
 
 
 class VisitList(BaseModel):
@@ -60,17 +63,31 @@ def list_visits(request: Request, response: Response, user: Operator):
     latest_name = (
         published_company(visit.euid).with_only_columns(companies.c.name).scalar_subquery()
     )
+    current_company = companies.alias("current_company")
+    current_fields = current_company.c
     statement = (
         select(
-            visit.euid, func.coalesce(latest_name, visit.euid).label("name"), visit.last_visited_at
+            visit.euid,
+            func.coalesce(latest_name, visit.euid).label("name"),
+            visit.last_visited_at,
+            current_fields.cui,
+            current_fields.county,
+            current_fields.locality,
         )
+        .select_from(company_visits)
         .where(visit.user_id == user["id"])
         .order_by(*NEWEST_FIRST)
         .limit(MAX_VISITS)
     )
     try:
         with request.app.state.engine.connect() as connection:
-            rows = connection.execute(statement).all()
+            version_id = current_version_id(connection)
+            rows = connection.execute(
+                statement.outerjoin(
+                    current_company,
+                    (current_fields.euid == visit.euid) & (current_fields.version_id == version_id),
+                )
+            ).all()
     except SQLAlchemyError:
         raise unavailable() from None
     response.headers.update(PRIVATE)
@@ -80,6 +97,9 @@ def list_visits(request: Request, response: Response, user: Operator):
                 euid=row.euid,
                 name=row.name,
                 last_visited_at=row.last_visited_at.replace(tzinfo=UTC),
+                cui=row.cui or None,
+                county=row.county or None,
+                locality=row.locality or None,
             )
             for row in rows
         ]
