@@ -25,6 +25,7 @@ const company = {
 };
 const previous = { ...company, county: 'București', locality: 'Sectorul 6' };
 const resultPath = '/rezultate';
+const savedViewsPath = '/vizualizari';
 const companyPath = '/firma/' + encodeURIComponent(euid);
 
 try {
@@ -144,6 +145,13 @@ try {
       },
       [`/saved-views/${slug}`]: saved,
       [`/saved-views/${analysisSlug}`]: savedAnalysis,
+      '/saved-views': { items: state === 'empty' ? [] : [
+        ...[savedAnalysis, saved].filter(Boolean).map(view => ({
+          slug: view.slug, kind: view.kind, edition: oldDate, created_at: view.created_at,
+        })),
+        ...(state === 'long-text' ? [{ slug: 'a'.repeat(64), kind: 'analysis', edition: newDate,
+          created_at: '2026-11-29T00:00:00Z' }] : []),
+      ] },
       [`/companies/${encodeURIComponent(euid)}`]: state === 'empty' || (requestedDate && requestedDate < oldDate)
         ? { status: 'unavailable' }
         : requestedDate && requestedDate < newDate
@@ -284,6 +292,23 @@ try {
   assert.equal(await restoredBar.getAttribute('aria-pressed'), 'true');
   assert.equal(await page.getByRole('button', { name: 'Salvează vizualizarea' }).count(), 0);
   assert.equal(new URL(page.url()).pathname, `/v/${analysisSlug}`);
+  const savedViewsNav = page.getByRole('navigation').getByRole('link', { name: /Vizualizări salvate/ });
+  assert.equal(await savedViewsNav.getAttribute('href'), savedViewsPath);
+  await savedViewsNav.click();
+  await page.getByRole('heading', { level: 1, name: 'Vizualizări salvate' }).waitFor();
+  assert.equal(await page.getByRole('navigation').getByText('în curând').count(), 0);
+  assert.equal(await savedViewsNav.getAttribute('aria-current'), 'page');
+  const searchEntry = page.getByRole('listitem').filter({ hasText: slug });
+  await searchEntry.getByText('Căutare', { exact: true }).waitFor();
+  await searchEntry.getByText('19.10.2026', { exact: true }).waitFor();
+  assert.equal(await searchEntry.locator('time').last().getAttribute('datetime'), saved.created_at);
+  assert.equal(await searchEntry.getByRole('link').getAttribute('href'), `/v/${slug}`);
+  const analysisEntry = page.getByRole('listitem').filter({ hasText: analysisSlug });
+  await analysisEntry.getByText('Analiză', { exact: true }).waitFor();
+  await analysisEntry.getByRole('link').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForURL(`**/v/${analysisSlug}`);
+  await page.getByRole('heading', { name: 'Vizualizare salvată' }).waitFor();
   if (captures) {
     await page.getByText('Vezi datele', { exact: true }).click();
     await captureSavedViewState('saved-analysis');
@@ -291,7 +316,8 @@ try {
 
   if (captures) {
     const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath,
-      'DS-CW-istoric.company': companyPath, 'DS-CW-editii': '/editii', 'DS-CW-analiza': '/analiza' };
+      'DS-CW-istoric.company': companyPath, 'DS-CW-editii': '/editii', 'DS-CW-analiza': '/analiza',
+      'DS-CW-vizualizari': savedViewsPath };
     for (const width of [360, 768, 1440]) {
       const directory = resolve(captures, String(width));
       await mkdir(directory, { recursive: true });
@@ -305,6 +331,7 @@ try {
               const ready = id.endsWith('.start') ? page.getByText('+2', { exact: true })
                 : id.endsWith('.results') ? page.locator('.result').first()
                 : id === 'DS-CW-analiza' ? page.locator('.analysis-bar').first()
+                : id === 'DS-CW-vizualizari' ? page.getByRole('listitem').first()
                 : id === 'DS-CW-editii' ? page.locator('.changelog-row').first() : page.locator('.comparison').first();
               await ready.waitFor();
             } else {
