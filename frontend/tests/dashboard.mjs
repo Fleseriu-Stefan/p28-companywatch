@@ -29,18 +29,63 @@ const companyPath = '/firma/' + encodeURIComponent(euid);
 
 try {
   const page = await browser.newPage({ locale: 'ro-RO', reducedMotion: 'reduce' });
+  async function captureSavedViewState(name) {
+    if (!captures) return;
+    for (const width of [360, 768, 1440]) {
+      const directory = resolve(captures, String(width));
+      await mkdir(directory, { recursive: true });
+      await page.setViewportSize({ width, height: 950 });
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        await page.screenshot({ path: resolve(directory, `${name}.${theme}.png`), animations: 'disabled', fullPage: name === 'saved-search' });
+      }
+    }
+  }
   const errors = [];
   const requests = [];
   let state = 'success';
+  let signedIn = false;
+  let saved;
+  const slug = '1a2b3c4d5e6f';
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
     if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(new URL(request.url()));
+  });
+  await page.route('**/api/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/auth/login')) {
+      const { email } = route.request().postDataJSON();
+      assert.equal(email, 'curator@example.test');
+      signedIn = true;
+    }
+    if (path.endsWith('/auth/logout')) {
+      signedIn = false;
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    if (!signedIn) {
+      await route.fulfill({ status: 401, json: { detail: 'Sign in.' } });
+    } else if (path.endsWith('/saved-views')) {
+      const body = route.request().postDataJSON();
+      assert.equal(body.kind, 'search');
+      assert.equal(body.version_id, oldId);
+      assert.equal(body.filters.q, '42');
+      assert.equal(body.filters.county, 'Brașov');
+      assert.equal(body.filters.sort, 'cui_desc');
+      saved = { ...body, slug, created_at: '2026-11-29T00:00:00Z' };
+      await route.fulfill({ status: 201, json: saved });
+    } else {
+      assert(path.endsWith('/auth/me') || path.endsWith('/auth/login'), path);
+      await route.fulfill({ json: { role: 'curator' } });
+    }
   });
   await page.route('**/api/web/v1/**', async route => {
     const url = new URL(route.request().url());
     const path = url.pathname.slice('/api/web/v1'.length);
     const cursor = url.searchParams.get('cursor');
     const requestedDate = url.searchParams.get('as_of');
+    const version = url.searchParams.get('version') ?? newId;
     const row = state === 'long-text' ? {
       ...company, name: 'Compania sintetică pentru Servicii de Consultanță și Dezvoltare Regională Interjudețeană S.R.L.',
     } : company;
@@ -64,15 +109,16 @@ try {
     }
     const response = {
       '/versions': { items: state === 'empty' ? [] : editions },
-      '/company-filters': { version_id: newId, legal_forms: ['SRL'], counties: ['Brașov'], localities: ['Municipiul Brașov'] },
+      '/company-filters': { version_id: version, legal_forms: ['SRL'], counties: ['Brașov'], localities: ['Municipiul Brașov'] },
       '/diff/summary': { comparison: state === 'empty' ? null : { previous_version_id: oldId, current_version_id: newId, added: 2, removed: 1, modified: 1 } },
       '/companies': {
-        version_id: newId, total: cursor ? null : rows.length + 1, next_cursor: cursor ? null : 'opaque-test-cursor',
+        version_id: version, total: cursor ? null : rows.length + 1, next_cursor: cursor ? null : 'opaque-test-cursor',
         items: cursor ? [{ ...row, euid: 'ROONRC.J01/7/2020', name: 'A doua firmă sintetică' }] : rows,
       },
       [`/versions/${oldId}/diff/${newId}`]: {
         items: [{ euid, change_type: 'modified', previous, current: row, changed_fields: ['county', 'locality'] }],
       },
+      [`/saved-views/${slug}`]: saved,
       [`/companies/${encodeURIComponent(euid)}`]: state === 'empty' || (requestedDate && requestedDate < oldDate)
         ? { status: 'unavailable' }
         : requestedDate && requestedDate < newDate
@@ -89,7 +135,6 @@ try {
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Treci la conținut');
   assert.equal(await page.getByRole('link', { name: 'API și surse' }).getAttribute('href'), '/docs');
-  assert.equal(await page.getByRole('button', { name: /Contul meu/ }).getAttribute('aria-disabled'), 'true');
   assert.equal(await page.getByRole('button', { name: /Firmele modificate între ediții/ }).getAttribute('aria-disabled'), 'true');
   await page.getByRole('searchbox').fill('42');
   await page.getByRole('searchbox').press('Enter');
@@ -126,6 +171,32 @@ try {
   await retry.click();
   await page.getByText('+2', { exact: true }).waitFor();
 
+  await page.goto(new URL(`${resultPath}?q=42&version=${oldId}&county=Bra%C8%99ov&sort=cui_desc`, base).href);
+  await page.getByRole('link', { name: company.name }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Salvează căutarea' }).count(), 0);
+  await page.getByRole('button', { name: 'Contul meu' }).click();
+  await captureSavedViewState('sign-in');
+  await page.getByLabel('Email').fill('curator@example.test');
+  await page.getByLabel('Parolă').fill('synthetic-browser-fixture');
+  await page.getByRole('button', { name: 'Autentifică-te' }).click();
+  const saveSearch = page.getByRole('button', { name: 'Salvează căutarea' });
+  await saveSearch.click();
+  const savedLink = page.getByRole('link', { name: 'Deschide căutarea salvată' });
+  assert.equal(await savedLink.getAttribute('href'), `/v/${slug}`);
+  await captureSavedViewState('saved-search');
+  await page.getByRole('button', { name: 'Contul meu' }).click();
+  await page.getByRole('button', { name: 'Deconectează-te' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  const beforeOpeningSaved = requests.length;
+  await page.goto(new URL(`/v/${slug}`, base).href);
+  await page.getByRole('link', { name: company.name }).waitFor();
+  assert(requests.slice(beforeOpeningSaved).some(url => url.pathname.endsWith('/companies') && url.searchParams.get('version') === oldId
+    && url.searchParams.get('county') === 'Brașov' && url.searchParams.get('sort') === 'cui_desc'));
+  const savedCounty = page.locator('select[name="county"]');
+  await page.locator('select[name="form"] option').filter({ hasText: 'SRL' }).waitFor({ state: 'attached' });
+  assert.equal(await savedCounty.inputValue(), 'Brașov');
+  assert.equal(new URL(page.url()).pathname, `/v/${slug}`);
+
   if (captures) {
     const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath, 'DS-CW-istoric.company': companyPath };
     for (const width of [360, 768, 1440]) {
@@ -160,7 +231,8 @@ try {
       }
     }
   }
-  assert(requests.every(url => url.pathname.startsWith('/api/web/v1/')));
+  assert(requests.every(url => url.pathname.startsWith('/api/web/v1/')
+    || /^\/api\/v1\/(auth\/(me|login|logout)|saved-views)$/.test(url.pathname)));
   assert.deepEqual(errors, []);
   console.log('Dashboard browser checks passed.');
 } finally {

@@ -417,6 +417,7 @@ def main() -> None:
             assert f"CREATE TABLE {table}" in offline and "0004_auth_access" in offline
         assert "CREATE TABLE IF NOT EXISTS etl_version_schemas" in offline
         assert "0005_schema_review" in offline
+        assert "CREATE TABLE IF NOT EXISTS saved_views" in offline and "0006_saved_views" in offline
         for subcommand in ("sources", "--help"):
             compose("run", "--rm", "etl", subcommand)
             assert not compose("ps", "-a", "-q", "db", "migrate", capture=True).stdout.strip()

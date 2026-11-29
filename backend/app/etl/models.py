@@ -131,3 +131,15 @@ version_schemas = Table(
     mysql_engine="InnoDB",
     mysql_charset="utf8mb4",
 )
+
+saved_views = Table(
+    "saved_views",
+    metadata,
+    Column("slug", String(64), primary_key=True),
+    Column("kind", String(16), nullable=False),
+    Column("filters", JSON, nullable=False),
+    Column("version_id", ForeignKey("etl_versions.id"), nullable=False),
+    Column("created_at", DATETIME(fsp=6), nullable=False),
+    mysql_engine="InnoDB",
+    mysql_charset="utf8mb4",
+)

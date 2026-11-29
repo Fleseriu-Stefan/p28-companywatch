@@ -33,8 +33,8 @@ function NavItem({ name, symbol, href, current }: {
     : <span className="pending" role="link" aria-disabled="true"><Icon name={symbol} /><span>{name}</span><small>în curând</small></span>;
 }
 
-export function Shell({ screen, children, current, historyLink, query }: {
-  screen: 'start' | 'results' | 'company'; children: ReactNode; current?: Edition; historyLink?: string; query: URLSearchParams;
+export function Shell({ screen, children, current, historyLink, query, account }: {
+  screen: 'start' | 'results' | 'company'; children: ReactNode; current?: Edition; historyLink?: string; query: URLSearchParams; account: ReactNode;
 }) {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
   const [hash, setHash] = useState(location.hash);
@@ -57,7 +57,7 @@ export function Shell({ screen, children, current, historyLink, query }: {
       </a>
       {screen !== 'start' && <SearchForm compact initial={query} />}
       <button className="theme" type="button" onClick={toggleTheme} aria-label="Temă întunecată" aria-pressed={dark}><Icon name="theme" /></button>
-      <Pending>Contul meu</Pending>
+      {account}
     </div></header>
     <div className="layout">
       <nav aria-label="Navigare principală">
@@ -86,12 +86,17 @@ const fields = [
 ] as const;
 
 export function Filters({ choices, initial }: { choices?: Choices; initial: URLSearchParams }) {
+  const [selection, setSelection] = useState(() => Object.fromEntries(
+    fields.map(([name]) => [name, initial.get(name) ?? '']),
+  ));
   return <div className="filters">
     {fields.map(([name, label, key]) => {
-      const selected = initial.get(name) ?? '';
+      const selected = selection[name];
       const values = choices?.[key] ?? [];
       return <label key={name}>{label}
-        <select name={name} defaultValue={selected}>
+        <select name={name} value={selected} onChange={event => {
+          setSelection({ ...selection, [name]: event.currentTarget.value });
+        }}>
           <option value="">Toate</option>
           {selected && !values.includes(selected) && <option>{selected}</option>}
           {values.map(value => <option key={value}>{value}</option>)}

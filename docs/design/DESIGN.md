@@ -390,7 +390,7 @@ fișiere. D-002 și răspunsul Q-004 rămân nemodificate.
 | --- | --- |
 | Căutare, profil și comparație pe pagina principală; comparație între ediții | D-007, D-008, D-015, C-002 |
 | Istoric observat și limitele interpretării | D-010 |
-| Analiză, agregare, export și vizualizări salvate | D-012, D-014, D-015 |
+| Analiză, agregare, export și vizualizări salvate | D-021, D-014, D-015 |
 | Calitatea datelor, ingestie și revizuirea schemei | D-008, D-011, D-013, C-002 |
 | API, documentarea sursei, chei și administrarea rolurilor | D-009, D-011, C-001 și Q-011 |
 

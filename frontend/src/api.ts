@@ -46,6 +46,12 @@ export type DiffSummary = {
   removed: number;
   modified: number;
 };
+export type SavedSearch = {
+  kind: 'search';
+  slug: string;
+  version_id: string;
+  filters: Record<string, string | null>;
+};
 
 export class ApiError extends Error {
   constructor(public status: number, public retryAt: number) {
@@ -70,13 +76,26 @@ export function safeSource(url: string) {
   }
 }
 
-export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch('/api/web/v1' + path, { signal });
+async function apiResponse(path: string, init?: RequestInit) {
+  const response = await fetch(path, init);
   if (!response.ok) {
     const delay = response.status === 429 ? Number(response.headers.get('Retry-After')) || 0 : 0;
     throw new ApiError(response.status, Date.now() + delay * 1000);
   }
+  return response;
+}
+
+export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await apiResponse('/api/web/v1' + path, { signal });
   return response.json() as Promise<T>;
+}
+
+export function operatorRequest(path: string, body?: object) {
+  return apiResponse('/api/v1' + path, body === undefined ? undefined : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 }
 
 export type Load<T> =

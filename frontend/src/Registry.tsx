@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ApiError, endpoint, formatDate, numberFormat, read, useRead, type Choices, type DiffSummary, type Edition, type Page } from './api';
+import { ApiError, endpoint, formatDate, numberFormat, operatorRequest, read, useRead, type Choices, type DiffSummary, type Edition, type Page, type SavedSearch } from './api';
 import { Filters, Icon, Notice, Pending, SearchForm, SourceLink } from './components';
 
 type RegistryProps = { editions: Edition[]; selected?: Edition; query: URLSearchParams };
@@ -53,7 +53,7 @@ const sorts = [
 ] as const;
 const pageSize = '6';
 
-export function Results({ selected, query }: RegistryProps) {
+export function Results({ selected, query, signedIn, onSignOut }: RegistryProps & { signedIn: boolean; onSignOut: () => void }) {
   const sort = sorts.find(([value]) => value === query.get('sort'))?.[0] ?? 'name';
   const search = (query.get('q') ?? '').trim();
   const isCui = /^\d+$/.test(search);
@@ -73,6 +73,9 @@ export function Results({ selected, query }: RegistryProps) {
   const [appended, setAppended] = useState<Page[]>([]);
   const [loadingMore, setLoadingMore] = useState(false);
   const [pagingError, setPagingError] = useState<{ error: unknown }>();
+  const [saving, setSaving] = useState(false);
+  const [savedHref, setSavedHref] = useState('');
+  const [saveError, setSaveError] = useState('');
   const first = load.state === 'success' ? load.data : null;
   const visible = first ? [first, ...appended].flatMap(page => page.items) : [];
   const cursor = (appended.at(-1) ?? first)?.next_cursor;
@@ -98,6 +101,27 @@ export function Results({ selected, query }: RegistryProps) {
     for (const [name, value] of new FormData(event.currentTarget)) if (value) next.set(name, String(value));
     location.assign('/rezultate?' + next);
   }
+  async function saveSearch() {
+    if (!selected || saving) return;
+    setSaving(true);
+    setSaveError('');
+    try {
+      const response = await operatorRequest('/saved-views', {
+        kind: 'search', version_id: selected.version_id,
+        filters: { q: search || undefined, form: searchParams.legal_form || undefined,
+          county: searchParams.county || undefined, locality: searchParams.locality || undefined, sort },
+      });
+      const saved: SavedSearch = await response.json();
+      setSavedHref(`/v/${encodeURIComponent(saved.slug)}`);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        onSignOut();
+        setSaveError('Sesiunea a expirat. Autentifică-te pentru a salva căutarea.');
+      } else setSaveError('Căutarea nu a putut fi salvată. Încearcă din nou.');
+    } finally {
+      setSaving(false);
+    }
+  }
   return <section>
     <form action="/rezultate" onSubmit={submitFilters}>
       <input type="hidden" name="q" value={search} />
@@ -109,7 +133,11 @@ export function Results({ selected, query }: RegistryProps) {
         <div className="flow"><label className="flow"><small>Sortează</small><select name="sort" defaultValue={sort} onChange={event => event.currentTarget.form?.requestSubmit()}>
           {sorts.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select></label>
-        <Pending>Exportă CSV</Pending><Pending>Exportă XLSX</Pending></div>
+        <Pending>Exportă CSV</Pending><Pending>Exportă XLSX</Pending>
+        {signedIn && selected && first && !savedHref && <button type="button" onClick={saveSearch} disabled={saving}>
+          {saving ? 'Se salvează…' : 'Salvează căutarea'}
+        </button>}
+        {savedHref && <a className="button" href={savedHref}>Deschide căutarea salvată</a>}</div>
       </div>
       <details open={query.has('form') || query.has('county') || query.has('locality') || undefined}>
         <summary>Adaugă filtru</summary>
@@ -117,6 +145,7 @@ export function Results({ selected, query }: RegistryProps) {
         <button className="button">Aplică filtrele</button>
       </details>
     </form>
+    {saveError && <p role="alert">{saveError}</p>}
     {selected && choices.load.state === 'error' && <Notice state="error" title="Filtrele nu s-au încărcat" retry={choices.retry} error={choices.load.error} />}
     {!selected && <Notice state="empty" title="Nu este disponibilă ediția selectată"><a href="/">Revino la căutare</a></Notice>}
     {selected && load.state === 'loading' && <Notice state="loading" title="Pregătim rezultatele căutării" />}

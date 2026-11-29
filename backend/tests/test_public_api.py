@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, insert, select, update
+from sqlalchemy import text as sql_text
 
 from app.auth.models import api_keys, users
 from app.etl.models import companies, publications, versions
@@ -149,6 +150,71 @@ def publish(engine, version):
 def euids(response):
     assert response.status_code == 200, response.text
     return [item["euid"] for item in response.json()["items"]]
+
+
+@pytest.mark.integration
+def test_saved_search_is_public_and_pinned_after_publication(published_data, engine):
+    published_client, (old, new, review) = published_data
+    create_path = PREFIX + "/saved-views"
+    public_path = WEB + "/saved-views"
+    view = {"kind": "search", "filters": {"q": "42", "county": "BV", "sort": "cui_desc"}}
+    saved_slugs = []
+    admin_id = str(uuid4())
+    key_hash = sha256(published_client.headers["X-API-Key"].encode()).digest()
+    with engine.begin() as connection:
+        curator_id = connection.scalar(
+            select(api_keys.c.owner_id).where(api_keys.c.key_hash == key_hash)
+        )
+        connection.execute(
+            insert(users).values(
+                id=admin_id,
+                email=f"{admin_id}@example.test",
+                password_hash="unused",
+                role="admin",
+                active=True,
+            )
+        )
+    client_options = {"base_url": "https://testserver", "client": ("192.0.2.1", 1000)}
+    try:
+        with TestClient(create_app(engine), **client_options) as operator:
+            assert operator.post(create_path, json=view).status_code == 401
+            for user_id in (curator_id, admin_id):
+                session = operator.app.state.sessions.create(user_id, None)
+                operator.cookies.set("companywatch_session", session)
+                assert (
+                    operator.post(
+                        create_path, json=view, headers={"Origin": "https://other.example"}
+                    ).status_code
+                    == 403
+                )
+                unpublished = operator.post(create_path, json={**view, "version_id": review})
+                assert unpublished.status_code == 404
+                unsupported = operator.post(create_path, json={**view, "kind": "analysis"})
+                assert unsupported.status_code == 422
+                response = operator.post(create_path, json=view)
+                assert response.status_code == 201, response.text
+                saved = response.json()
+                saved_slugs.append(saved["slug"])
+                assert saved["kind"] == "search" and saved["version_id"] == old
+                assert saved["created_at"].endswith("Z")
+            assert saved_slugs[0] != saved_slugs[1]
+        publish(engine, new)
+        with TestClient(create_app(engine), **client_options) as visitor:
+            assert visitor.get(public_path + "/unknown").status_code == 404
+            for slug in saved_slugs:
+                response = visitor.get(f"{public_path}/{slug}")
+                assert response.status_code == 200, response.text
+                loaded = response.json()
+                assert loaded["kind"] == "search" and loaded["version_id"] == old
+                assert {key: loaded["filters"][key] for key in view["filters"]} == view["filters"]
+            assert visitor.get(WEB + "/companies").json()["version_id"] == new
+    finally:
+        with engine.begin() as connection:
+            for slug in saved_slugs:
+                connection.execute(
+                    sql_text("DELETE FROM saved_views WHERE slug = :slug"), {"slug": slug}
+                )
+            connection.execute(delete(users).where(users.c.id == admin_id))
 
 
 @pytest.mark.integration

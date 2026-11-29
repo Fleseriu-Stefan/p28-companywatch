@@ -51,6 +51,7 @@ IfNoneMatch = Annotated[
 PageLimit = Annotated[int, Query(ge=1, le=200)]
 CursorParam = Annotated[str | None, Query(max_length=16384, description="Opaque next_cursor.")]
 EuidParam = Annotated[str | None, Query(min_length=1, max_length=255)]
+WebSort = Literal["name", "registration_date", "cui_asc", "cui_desc"]
 
 
 class SearchParams(BaseModel):
@@ -67,7 +68,7 @@ class SearchParams(BaseModel):
 
 
 class WebSearchParams(SearchParams):
-    sort: Literal["name", "registration_date", "cui_asc", "cui_desc"] = "name"
+    sort: WebSort = "name"
     include_total: bool = False
 
 

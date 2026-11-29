@@ -28,11 +28,12 @@ def test_baseline_and_repeated_migration(engine):
     check_company_index_migration(engine, config)
     check_auth_migration(engine, config)
     check_schema_metadata_migration(engine, config)
+    with engine.connect() as connection:
+        assert MigrationContext.configure(connection).get_current_heads() == ("0005_schema_review",)
     command.upgrade(config, "head")
     command.upgrade(config, "head")
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT value FROM m1_upgrade_marker WHERE id=1")) == 42
-        assert MigrationContext.configure(connection).get_current_heads() == ("0005_schema_review",)
     assert is_database_ready(engine)
 
 
@@ -180,7 +181,7 @@ def check_schema_metadata_migration(engine, config):
         connection.execute(
             text("UPDATE dataset_publications SET current_version_id = 'schema-upgrade-test'")
         )
-    command.upgrade(config, "head")
+    command.upgrade(config, "0005_schema_review")
     from app.etl.service import Pipeline
 
     details = Pipeline(engine).schema_review("schema-upgrade-test")
