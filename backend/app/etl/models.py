@@ -17,6 +17,17 @@ from sqlalchemy.dialects.mysql import DATETIME
 metadata = MetaData()
 BINARY_COLLATION = "utf8mb4_0900_bin"
 
+source_checks = Table(
+    "onrc_source_checks",
+    metadata,
+    Column("edition", String(10), primary_key=True),
+    Column("checked_at", DateTime, nullable=False),
+    Column("result", String(9), nullable=False),
+    Column("validators", JSON, nullable=False),
+    mysql_engine="InnoDB",
+    mysql_charset="utf8mb4",
+)
+
 
 def fields(nullable=True, key_primary=False):
     return [

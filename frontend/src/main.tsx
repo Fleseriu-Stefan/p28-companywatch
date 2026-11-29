@@ -8,7 +8,7 @@ import { CompanyVisits } from './CompanyVisits';
 import { DataDocumentation } from './DataDocumentation';
 import { Results, Start } from './Registry';
 import { SavedViews } from './SavedViews';
-import { ApiError, operatorRequest, useRead, type Edition, type SavedView } from './api';
+import { ApiError, readOperator, useRead, type Edition, type OperatorRole, type SavedView } from './api';
 import { Notice, Shell } from './components';
 import './design.css';
 
@@ -40,11 +40,12 @@ const screenTitles = {
 };
 
 function App() {
-  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [role, setRole] = useState<OperatorRole | false | null>(null);
+  const signedIn = role === null ? null : role !== false;
   useEffect(() => {
-    operatorRequest('/auth/me').then(
-      () => setSignedIn(current => current ?? true),
-      () => setSignedIn(current => current ?? false),
+    readOperator<{ role: OperatorRole }>('/auth/me').then(
+      user => setRole(current => current ?? user.role),
+      () => setRole(current => current ?? false),
     );
   }, []);
   const { load, retry } = useRead<{ items: Edition[] }>('/versions');
@@ -71,16 +72,16 @@ function App() {
     window.history.replaceState(null, '', url);
   }, [pinned, screen, version]);
   const registry = { editions, selected, query };
-  const account = <Account signedIn={signedIn === true} onChange={setSignedIn} />;
+  const account = <Account signedIn={signedIn === true} onChange={setRole} />;
   const awaitsEditions = screen !== 'start' && screen !== 'saved-views' && screen !== 'company-visits'
     && screen !== 'data-documentation';
   return <Shell screen={screen} current={current} signedIn={signedIn === true} query={query} account={account}>
     {(awaitsEditions || screen === 'start') && load.state === 'error' && <Notice state="error" title="Edițiile nu s-au încărcat" retry={retry} error={load.error} />}
     {screen === 'start' && <Start {...registry} />}
     {screen === 'saved-views' && <SavedViews />}
-    {screen === 'data-documentation' && <DataDocumentation />}
+    {screen === 'data-documentation' && <DataDocumentation curator={role === 'curator'} />}
     {screen === 'company-visits' && (signedIn
-      ? <CompanyVisits onSessionExpired={setSignedIn} />
+      ? <CompanyVisits onSessionExpired={setRole} />
       : <>
         <h1>Firme vizitate</h1>
         {signedIn === null
@@ -94,12 +95,12 @@ function App() {
       ? <Notice state="empty" title="Vizualizarea salvată nu este disponibilă"><a href="/">Revino la căutare</a></Notice>
       : <Notice state="error" title="Vizualizarea salvată nu s-a încărcat" retry={saved.retry} error={saved.load.error} />)}
     {screen === 'results' && load.state === 'success' && (!savedSlug || saved.load.state === 'success')
-      && <Results {...registry} signedIn={signedIn === true} onSignOut={() => setSignedIn(false)} />}
+      && <Results {...registry} signedIn={signedIn === true} onSignOut={() => setRole(false)} />}
     {euid && load.state === 'success' && <CompanyPage editions={editions} current={current} selected={selected}
       euid={euid} query={query} signedIn={signedIn === true} />}
     {screen === 'changelog' && load.state === 'success' && <Changelog editions={editions} current={current} query={query} />}
     {screen === 'analysis' && load.state === 'success' && <Analysis editions={editions} current={current}
-      saved={savedAnalysis} signedIn={signedIn === true} onSignOut={() => setSignedIn(false)} />}
+      saved={savedAnalysis} signedIn={signedIn === true} onSignOut={() => setRole(false)} />}
   </Shell>;
 }
 

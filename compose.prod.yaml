@@ -72,6 +72,14 @@ services:
       start_period: 10s
       retries: 12
 
+  source-check:
+    <<: *backend
+    command: ["python", "-m", "app.etl.source_check"]
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   etl:
     <<: *backend
     profiles: ["tools"]

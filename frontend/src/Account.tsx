@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { ApiError, operatorRequest } from './api';
+import { ApiError, operatorRequest, type OperatorRole } from './api';
 
-export function Account({ signedIn, onChange }: { signedIn: boolean; onChange: (signedIn: boolean) => void }) {
+export function Account({ signedIn, onChange }: { signedIn: boolean; onChange: (role: OperatorRole | false) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const [busy, setBusy] = useState(false);
@@ -13,9 +13,14 @@ export function Account({ signedIn, onChange }: { signedIn: boolean; onChange: (
     setError('');
     setBusy(true);
     try {
-      if (signedIn) await operatorRequest('/auth/logout', {});
-      else await operatorRequest('/auth/login', { email: fields.get('email'), password: fields.get('password') });
-      onChange(!signedIn);
+      if (signedIn) {
+        await operatorRequest('/auth/logout', {});
+        onChange(false);
+      } else {
+        const response = await operatorRequest('/auth/login', { email: fields.get('email'), password: fields.get('password') });
+        const user: { role: OperatorRole } = await response.json();
+        onChange(user.role);
+      }
       dialog.current?.close();
     } catch (error) {
       setError(error instanceof ApiError && error.status === 401

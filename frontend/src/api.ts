@@ -110,6 +110,8 @@ export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+export type OperatorRole = 'curator' | 'admin';
+
 export function operatorRequest(path: string, body?: object, options?: RequestInit) {
   return apiResponse('/api/v1' + path, {
     ...(body === undefined ? {} : {
