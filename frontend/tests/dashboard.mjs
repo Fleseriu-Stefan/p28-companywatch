@@ -224,6 +224,12 @@ try {
   assert.deepEqual(Object.fromEntries(csvUrl.searchParams), {
     version: oldId, cui: '42', county: 'Brașov', sort: 'cui_desc',
   });
+  const xlsx = page.getByRole('link', { name: 'Exportă XLSX' });
+  assert.equal(await xlsx.count(), 1);
+  const xlsxUrl = new URL(await xlsx.getAttribute('href'), base);
+  assert.equal(xlsxUrl.pathname, '/api/web/v1/companies/export.xlsx');
+  assert.equal(xlsxUrl.search, csvUrl.search);
+  await captureSavedViewState('search-xlsx-export');
   await captureSavedViewState('search-csv-export');
   assert.equal(await page.getByRole('button', { name: 'Salvează căutarea' }).count(), 0);
   await page.getByRole('button', { name: 'Contul meu' }).click();
