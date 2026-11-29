@@ -1,5 +1,8 @@
+from codecs import BOM_UTF8
+from csv import DictReader
 from datetime import UTC, datetime
 from hashlib import sha256
+from io import StringIO
 from secrets import token_urlsafe
 from unittest.mock import MagicMock
 from uuid import uuid4
@@ -258,6 +261,46 @@ def test_saved_analysis_retains_filter_and_published_edition(published_data, eng
                 connection.execute(
                     sql_text("DELETE FROM saved_views WHERE slug = :slug"), {"slug": slug}
                 )
+
+
+@pytest.mark.integration
+def test_csv_exports_all_matching_rows_from_the_selected_edition(published_data, engine):
+    client, (old, new, review) = published_data
+    names = ['=Brașov, "A"', "+Brașov B", "-Brașov C", "@Brașov D"]
+    with engine.begin() as connection:
+        for suffix, name in zip("ABCD", names, strict=True):
+            connection.execute(
+                update(companies)
+                .where(companies.c.version_id == old, companies.c.euid == f"ROONRC.{suffix}")
+                .values(name=name)
+            )
+    publish(engine, new)
+    params = dict(
+        name="brasov",
+        county="BV",
+        locality="CENTRU",
+        legal_form="SRL",
+        sort="registration_date",
+        version=old,
+    )
+    results = euids(client.get(WEB + "/companies", params={**params, "limit": 2}))
+    path = WEB + "/companies/export.csv"
+    response = client.get(path, params=params)
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "text/csv; charset=utf-8"
+    assert response.headers["content-disposition"].endswith('.csv"')
+    assert response.content.startswith(BOM_UTF8)
+    rows = list(DictReader(StringIO(response.content.decode("utf-8-sig"))))
+    assert [row["euid"] for row in rows] == results + ["ROONRC.A", "ROONRC.D"]
+    assert {row["euid"]: row["name"] for row in rows} == {
+        f"ROONRC.{suffix}": "'" + name for suffix, name in zip("ABCD", names, strict=True)
+    }
+    assert rows[0]["registration_date"] == "2021-12-01"
+    assert rows[-1]["registration_date"] == ""
+    assert client.get(path, params={**params, "version": review}).status_code == 404
+    empty = client.get(path, params={**params, "cui": "123"})
+    assert empty.status_code == 200
+    assert len(empty.content.splitlines()) == 1
 
 
 @pytest.mark.integration
