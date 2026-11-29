@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 from uuid import uuid4
 
@@ -57,6 +58,58 @@ def auth(engine):
                 text("DELETE FROM users WHERE email IN (:admin, :curator)"),
                 {"admin": admin_email, "curator": curator_email},
             )
+
+
+@pytest.mark.integration
+def test_curator_creation_requires_twelve_characters_but_existing_passwords_work(engine, auth):
+    from app.auth.accounts import passwords
+
+    admin, _, curator, _ = auth
+    short = uuid4().hex[:10] + "ă"
+    valid = short + "ă"
+    email = f"{uuid4()}@example.test"
+    try:
+        rejected = admin.post(CURATORS, json={"email": email, "password": short})
+        assert rejected.status_code == 422
+        assert short not in rejected.text
+        assert admin.post(CURATORS, json={"email": email, "password": valid}).status_code == 201
+        with engine.begin() as connection:
+            connection.execute(
+                text("UPDATE users SET password_hash = :hash WHERE id = :id"),
+                {"hash": passwords.hash(short), "id": curator["id"]},
+            )
+        with TestClient(create_app(engine), base_url=BASE_URL, client=PEER) as client:
+            assert (
+                client.post(LOGIN, json={"email": curator["email"], "password": short}).status_code
+                == 200
+            )
+    finally:
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM users WHERE email = :email"), {"email": email})
+
+
+@pytest.mark.integration
+def test_bootstrap_cli_requires_twelve_characters(engine, monkeypatch, capsys):
+    from app.auth import cli
+
+    email = f"{uuid4()}@example.test"
+    short = uuid4().hex[:11]
+    valid = short + "z"
+    monkeypatch.setattr(cli.sys, "argv", ["cli", "bootstrap-admin"])
+    monkeypatch.setattr(cli.sys, "stdin", SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr("builtins.input", lambda _: email)
+    monkeypatch.setattr(cli, "create_database_engine", lambda _: engine)
+    try:
+        monkeypatch.setattr(cli, "getpass", lambda _: short)
+        assert cli.main() == 2
+        assert "12 characters" in capsys.readouterr().err
+        monkeypatch.setattr(cli, "getpass", lambda _: valid)
+        assert cli.main() == 0
+        with TestClient(create_app(engine), base_url=BASE_URL, client=PEER) as client:
+            assert client.post(LOGIN, json={"email": email, "password": valid}).status_code == 200
+    finally:
+        with engine.begin() as connection:
+            connection.execute(text("DELETE FROM users WHERE email = :email"), {"email": email})
 
 
 @pytest.mark.integration

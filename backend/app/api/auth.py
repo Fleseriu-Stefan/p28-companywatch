@@ -11,6 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth.accounts import (
     MAX_PASSWORD,
+    MIN_PASSWORD,
     AccountError,
     authenticate,
     create_user,
@@ -34,6 +35,10 @@ class Credentials(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: Annotated[str, Field(min_length=1, max_length=254)]
     password: Annotated[SecretStr, Field(min_length=1, max_length=MAX_PASSWORD)]
+
+
+class NewCurator(Credentials):
+    password: Annotated[SecretStr, Field(min_length=MIN_PASSWORD, max_length=MAX_PASSWORD)]
 
 
 class User(BaseModel):
@@ -180,7 +185,7 @@ def me(user: Operator, response: Response):
 
 
 @admin.post("/curators", status_code=201, response_model=User)
-def add_curator(body: Credentials, request: Request, response: Response):
+def add_curator(body: NewCurator, request: Request, response: Response):
     try:
         with request.app.state.engine.begin() as connection:
             user = create_user(connection, body.email, body.password.get_secret_value(), "curator")

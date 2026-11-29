@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from app.auth.models import users
 
 EMAIL_PATTERN = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
+MIN_PASSWORD = 12
 MAX_PASSWORD = 1024
 passwords = PasswordHasher()
 dummy_hash = passwords.hash("unused-password-for-unrecognized-accounts")
@@ -27,8 +28,10 @@ def normalize_email(email):
 
 
 def create_user(connection, email, password, role):
-    if not 1 <= len(password) <= MAX_PASSWORD:
-        raise AccountError("Invalid password length.")
+    if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
+        raise AccountError(
+            f"Password must be at least {MIN_PASSWORD} characters and at most {MAX_PASSWORD}."
+        )
     user = dict(id=str(uuid4()), email=normalize_email(email), role=role, active=True)
     try:
         connection.execute(users.insert().values(**user, password_hash=passwords.hash(password)))
