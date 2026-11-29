@@ -32,7 +32,7 @@ function NavItem({ name, symbol, href, current }: {
 }
 
 export function Shell({ screen, children, current, signedIn, query, account }: {
-  screen: 'start' | 'results' | 'company' | 'changelog' | 'analysis' | 'saved-views' | 'company-visits';
+  screen: 'start' | 'results' | 'company' | 'changelog' | 'analysis' | 'saved-views' | 'company-visits' | 'data-documentation';
   children: ReactNode; current?: Edition; signedIn: boolean; query: URLSearchParams; account: ReactNode;
 }) {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
@@ -62,7 +62,7 @@ export function Shell({ screen, children, current, signedIn, query, account }: {
         <NavItem name="Analiză" symbol="chart" href="/analiza" current={screen === 'analysis'} />
         <NavItem name="Vizualizări salvate" symbol="saved" href="/vizualizari" current={screen === 'saved-views'} />
         <p>Resurse</p>
-        <NavItem name="API și surse" symbol="code" href="/docs" />
+        <NavItem name="API și surse" symbol="code" href="/despre-date" current={screen === 'data-documentation'} />
         {current && <span className="edition"><strong>Ediția curentă</strong>
           {formatDate(current.edition)}{current.counts.accepted_records != null && `, ${numberFormat.format(current.counts.accepted_records)} firme`}
         </span>}
