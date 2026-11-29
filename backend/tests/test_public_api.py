@@ -218,6 +218,49 @@ def test_saved_search_is_public_and_pinned_after_publication(published_data, eng
 
 
 @pytest.mark.integration
+def test_saved_analysis_retains_filter_and_published_edition(published_data, engine):
+    client, (old, new, review) = published_data
+    key_hash = sha256(client.headers["X-API-Key"].encode()).digest()
+    with engine.connect() as connection:
+        curator_id = connection.scalar(
+            select(api_keys.c.owner_id).where(api_keys.c.key_hash == key_hash)
+        )
+    path = PREFIX + "/saved-views"
+    filters = {"group_by": "legal_form", "filter_value": "BV", "selected_group": {"value": "SRL"}}
+    view = {"kind": "analysis", "version_id": old, "filters": filters}
+    slug = None
+    try:
+        assert client.post(path, json=view).status_code == 401
+        session = client.app.state.sessions.create(curator_id, None)
+        client.cookies.set("companywatch_session", session)
+        assert client.post(path, json={**view, "version_id": review}).status_code == 404
+        invalid = client.post(path, json={**view, "filters": {"group_by": "locality"}})
+        assert invalid.status_code == 422
+        response = client.post(path, json=view)
+        assert response.status_code == 201, response.text
+        slug = response.json()["slug"]
+        publish(engine, new)
+        with TestClient(create_app(engine), client=("192.0.2.2", 1000)) as visitor:
+            loaded = visitor.get(f"{WEB}/saved-views/{slug}").json()
+            assert loaded["kind"] == "analysis"
+            assert loaded["filters"] == filters
+            assert loaded["version_id"] == old
+            aggregates = visitor.get(f"{WEB}/aggregates", params={"version": loaded["version_id"]})
+            assert aggregates.status_code == 200
+            assert {
+                (row["county"], row["legal_form"]): row["count"]
+                for row in aggregates.json()["by_county"]
+            } == {("BV", "SRL"): 4, ("CJ", "SRL"): 1}
+    finally:
+        client.cookies.clear()
+        if slug:
+            with engine.begin() as connection:
+                connection.execute(
+                    sql_text("DELETE FROM saved_views WHERE slug = :slug"), {"slug": slug}
+                )
+
+
+@pytest.mark.integration
 def test_web_filter_choices_and_pinned_search_total(published_data, engine):
     client, (old, new, review) = published_data
     filters = WEB + "/company-filters"
