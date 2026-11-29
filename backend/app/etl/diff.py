@@ -145,7 +145,9 @@ def compare_details(
         if limit is not None:
             details = statement.subquery("diff_rows")
             statement = select(details)
-            if change_type is not None:
+            if change_type == "changed":
+                statement = statement.where(details.c.change_type != "unchanged")
+            elif change_type is not None:
                 statement = statement.where(details.c.change_type == change_type)
             statement = statement.order_by(details.c.euid).limit(limit)
         with connection.execute(statement, execution_options={"yield_per": 256}) as result:

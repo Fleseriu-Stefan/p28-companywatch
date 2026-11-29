@@ -293,7 +293,7 @@ def version_diff_web(
     response: Response,
     a: UUID,
     b: UUID,
-    change_type: ChangeType | None = None,
+    change_type: ChangeType | Literal["changed"] | None = None,
     cursor: CursorParam = None,
     limit: PageLimit = 50,
     euid: EuidParam = None,

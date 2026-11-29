@@ -222,9 +222,13 @@ try {
   await page.getByRole('link', { name: 'Firma dispărută', exact: true }).waitFor();
   assert(requests.some(url => url.pathname.endsWith(`/versions/${oldId}/diff/${newId}`)
     && url.searchParams.get('change_type') === 'changed' && url.searchParams.get('cursor') === 'diff-test-cursor'));
+  await page.locator('select[name="from"]').selectOption(newId);
+  await page.getByRole('button', { name: 'Compară', exact: true }).click();
+  await page.getByText('Alege ediții în ordine cronologică', { exact: true }).waitFor();
 
   if (captures) {
-    const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath, 'DS-CW-istoric.company': companyPath };
+    const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath,
+      'DS-CW-istoric.company': companyPath, 'DS-CW-editii': '/editii' };
     for (const width of [360, 768, 1440]) {
       const directory = resolve(captures, String(width));
       await mkdir(directory, { recursive: true });
@@ -237,7 +241,7 @@ try {
             if (state === 'success' || state === 'long-text') {
               const ready = id.endsWith('.start') ? page.getByText('+2', { exact: true })
                 : id.endsWith('.results') ? page.locator('.result').first()
-                : page.locator('.comparison').first();
+                : id === 'DS-CW-editii' ? page.locator('.changelog-row').first() : page.locator('.comparison').first();
               await ready.waitFor();
             } else {
               await page.locator(`.notice.${state}`).first().waitFor();

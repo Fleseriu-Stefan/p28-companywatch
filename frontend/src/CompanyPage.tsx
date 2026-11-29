@@ -2,11 +2,11 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { endpoint, formatDate, useRead, type Company, type DiffRow, type Edition, type Observed } from './api';
 import { Icon, Notice, Pending, SourceLink } from './components';
 
-const companyFields: [Exclude<keyof Company, 'euid'>, string][] = [
+export const companyFields: [Exclude<keyof Company, 'euid'>, string][] = [
   ['county', 'Județ'], ['locality', 'Localitate'], ['name', 'Denumire'], ['cui', 'CUI'],
   ['registration', 'Număr de înmatriculare'], ['legal_form', 'Formă juridică'], ['registration_date', 'Data înmatriculării'],
 ];
-const changeLabels = { added: 'Apărută', removed: 'Dispărută', modified: 'Modificată', unchanged: 'Neschimbată' };
+export const changeLabels = { added: 'Apărută', removed: 'Dispărută', modified: 'Modificată', unchanged: 'Neschimbată' };
 const day = 86_400_000;
 const iso = (offset: number) => new Date(offset * day).toISOString().slice(0, 10);
 const dayNumber = (date: string) => Date.parse(date + 'T00:00:00Z') / day;
@@ -16,7 +16,7 @@ function diffPath(euid: string, before: string, after: string) {
   return endpoint(`/versions/${before}/diff/${after}`, { euid });
 }
 
-function FieldValue({ field, company }: { field: keyof Company; company: Company | null }) {
+export function FieldValue({ field, company }: { field: keyof Company; company: Company | null }) {
   if (!company) return <>Absentă din ediție</>;
   return <>{field === 'registration_date' ? formatDate(company[field]) : company[field] ?? unavailable}</>;
 }

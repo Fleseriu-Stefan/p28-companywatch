@@ -34,11 +34,14 @@ export type Observed = {
   company: Company | null;
 };
 export type DiffRow = {
+  euid: string;
   change_type: 'added' | 'removed' | 'modified' | 'unchanged';
   previous: Company | null;
   current: Company | null;
   changed_fields: string[];
 };
+export type DiffPage = { items: DiffRow[]; next_cursor: string | null };
+export type DiffFilter = 'changed' | 'added' | 'removed' | 'modified';
 export type DiffSummary = {
   previous_version_id: string;
   current_version_id: string;
@@ -65,6 +68,10 @@ export function endpoint(path: string, values: Record<string, string | undefined
     if (value) search.set(key, value);
   }
   return search.size ? `${path}?${search}` : path;
+}
+
+export function comparisonHref(from?: string, to?: string, changeType?: DiffFilter) {
+  return endpoint('/editii', { from, to, change_type: changeType });
 }
 
 export function safeSource(url: string) {
