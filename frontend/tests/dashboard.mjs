@@ -106,7 +106,8 @@ try {
         ...company, euid: `ROONRC.J01/${index + 2}/2020`, cui: String(43 + index), name: `Firma sintetică ${index + 2} S.R.L.`,
       })),
     ];
-    if (state === 'loading' && path !== '/versions' && path !== '/company-filters') {
+    if ((state === 'loading' && path !== '/versions' && path !== '/company-filters')
+      || (state === 'summary-loading' && path === '/diff/summary')) {
       return;
     }
     if (state === 'error' && path !== '/versions' && path !== '/company-filters') {
@@ -162,6 +163,17 @@ try {
     await route.fulfill({ json: response });
   });
 
+  state = 'summary-loading';
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  const changeFilters = page.locator('.chips').getByRole('button');
+  await changeFilters.first().waitFor();
+  assert.equal(await changeFilters.count(), 3);
+  for (const filter of await changeFilters.all()) {
+    assert(await filter.isDisabled());
+    assert.match(await filter.innerText(), /Se încarcă…/);
+  }
+  await captureSavedViewState('home-filter-loading');
+  state = 'success';
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.getByRole('heading', { name: 'Verifică o firmă înainte să semnezi cu ea.' }).waitFor();
   await page.getByText('+2', { exact: true }).waitFor();

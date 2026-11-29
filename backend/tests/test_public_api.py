@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy import text as sql_text
 
+from app.api import onrc
 from app.auth.models import api_keys, users
 from app.etl.models import companies, publications, saved_views, versions
 from app.etl.service import DATASET
@@ -502,6 +503,27 @@ def test_web_diff_summary_uses_current_and_previous_published_editions(published
         }
     }
     assert client.get(path, headers={"If-None-Match": response.headers["ETag"]}).status_code == 304
+
+
+@pytest.mark.integration
+def test_web_diff_summary_reuses_counts_for_the_same_published_pair(
+    published_data, engine, monkeypatch
+):
+    client, (_, new, replacement) = published_data
+    count_changes = MagicMock(wraps=onrc.count_changes)
+    monkeypatch.setattr(onrc, "count_changes", count_changes)
+    path = WEB + "/diff/summary"
+    publish(engine, new)
+    first = client.get(path)
+    assert first.status_code == 200
+    assert client.get(path).json() == first.json()
+    assert client.get(path, headers={"If-None-Match": first.headers["ETag"]}).status_code == 304
+    assert count_changes.call_count == 1
+    publish(engine, replacement)
+    next_summary = client.get(path, headers={"If-None-Match": first.headers["ETag"]})
+    assert next_summary.status_code == 200
+    assert next_summary.json()["comparison"]["current_version_id"] == replacement
+    assert count_changes.call_count == 2
 
 
 @pytest.mark.integration
