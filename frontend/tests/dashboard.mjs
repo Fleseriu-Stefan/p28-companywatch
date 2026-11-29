@@ -197,6 +197,13 @@ try {
 
   await page.goto(new URL(`${resultPath}?q=42&version=${oldId}&county=Bra%C8%99ov&sort=cui_desc`, base).href);
   await page.getByRole('link', { name: company.name }).waitFor();
+  const csv = page.getByRole('link', { name: 'Exportă CSV' });
+  const csvUrl = new URL(await csv.getAttribute('href'), base);
+  assert.equal(csvUrl.pathname, '/api/web/v1/companies/export.csv');
+  assert.deepEqual(Object.fromEntries(csvUrl.searchParams), {
+    version: oldId, cui: '42', county: 'Brașov', sort: 'cui_desc',
+  });
+  await captureSavedViewState('search-csv-export');
   assert.equal(await page.getByRole('button', { name: 'Salvează căutarea' }).count(), 0);
   await page.getByRole('button', { name: 'Contul meu' }).click();
   await captureSavedViewState('sign-in');

@@ -198,7 +198,7 @@ def company_search(selection, query, cursor):
                 )
             )
     direction = sort_key.desc() if descending else sort_key.asc()
-    return statement.order_by(sort_key.is_(None), direction, fields.euid).limit(query.limit + 1)
+    return statement.order_by(sort_key.is_(None), direction, fields.euid)
 
 
 def group_counts(connection, version_ids, *, by_county=False):
