@@ -2,13 +2,14 @@ from codecs import BOM_UTF8
 from csv import DictReader
 from datetime import UTC, datetime
 from hashlib import sha256
-from io import StringIO
+from io import BytesIO, StringIO
 from secrets import token_urlsafe
 from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from openpyxl import load_workbook
 from sqlalchemy import delete, insert, select, update
 from sqlalchemy import text as sql_text
 
@@ -302,6 +303,60 @@ def test_csv_exports_all_matching_rows_from_the_selected_edition(published_data,
     empty = client.get(path, params={**params, "cui": "123"})
     assert empty.status_code == 200
     assert len(empty.content.splitlines()) == 1
+
+
+@pytest.mark.integration
+def test_xlsx_exports_the_csv_selection_with_native_dates_and_literal_text(published_data, engine):
+    client, (old, new, review) = published_data
+    names = ['=Brașov, "A"', "+Brașov B", "-Brașov C", "@Brașov D"]
+    with engine.begin() as connection:
+        for suffix, name in zip("ABCD", names, strict=True):
+            connection.execute(
+                update(companies)
+                .where(companies.c.version_id == old, companies.c.euid == f"ROONRC.{suffix}")
+                .values(name=name, registration="#N/A")
+            )
+    publish(engine, new)
+    params = dict(
+        name="brasov",
+        county="BV",
+        locality="CENTRU",
+        legal_form="SRL",
+        sort="registration_date",
+        version=old,
+    )
+    csv_response = client.get(WEB + "/companies/export.csv", params=params)
+    csv_rows = list(DictReader(StringIO(csv_response.content.decode("utf-8-sig"))))
+    path = WEB + "/companies/export.xlsx"
+    response = client.get(path, params=params)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == (
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    filename = f'attachment; filename="companywatch-{OCTOBER}.xlsx"'
+    assert response.headers["content-disposition"] == filename
+    workbook = load_workbook(BytesIO(response.content))
+    rows = list(workbook.active.iter_rows())
+    header = [cell.value for cell in rows[0]]
+    assert header == list(csv_rows[0])
+    fields = [{key: cell for key, cell in zip(header, row, strict=True)} for row in rows[1:]]
+    assert [row["euid"].value for row in fields] == [row["euid"] for row in csv_rows]
+    assert len(fields) == len(names)
+    for row in fields:
+        assert row["name"].data_type == "s"
+        assert row["name"].value == names["ABCD".index(row["euid"].value[-1])]
+        assert row["registration"].data_type == "s"
+        assert row["registration"].value == "#N/A"
+    assert fields[0]["registration_date"].data_type == "d"
+    assert fields[0]["registration_date"].value == datetime(2021, 12, 1)
+    assert fields[-1]["registration_date"].value is None
+    etag = response.headers["etag"]
+    conditional = client.get(path, params=params, headers={"If-None-Match": etag})
+    assert conditional.status_code == 304
+    assert client.get(path, params={**params, "version": review}).status_code == 404
+    empty = client.get(path, params={**params, "cui": "123"})
+    assert empty.status_code == 200
+    assert list(load_workbook(BytesIO(empty.content)).active.values) == [tuple(header)]
 
 
 @pytest.mark.integration

@@ -142,7 +142,7 @@ export function Results({ selected, query, signedIn, onSignOut }: RegistryProps 
         {first
           ? <a className="button" href={endpoint('/api/web/v1/companies/export.csv', selection)} download>Exportă CSV</a>
           : <Pending>Exportă CSV</Pending>}
-        <Pending>Exportă XLSX</Pending>
+        {first && <a className="button" href={endpoint('/api/web/v1/companies/export.xlsx', selection)} download>Exportă XLSX</a>}
         {signedIn && selected && first && !savedHref && <button type="button" onClick={saveSearch} disabled={saving}>
           {saving ? 'Se salvează…' : 'Salvează căutarea'}
         </button>}
