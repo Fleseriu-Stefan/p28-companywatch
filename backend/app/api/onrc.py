@@ -255,12 +255,17 @@ def company_history(
         body = ObservedCompany(status="unavailable")
     else:
         row = queries.lookup_company(database, version["id"], euid)
+        edition = version["edition"]
+        if row is not None and as_of is not None:
+            valid_from, valid_to = queries.observed_interval(database, edition, euid)
+        else:
+            valid_from, valid_to = edition, queries.next_edition(database, edition)
         body = ObservedCompany(
             status="present" if row else "absent",
             version_id=version["id"],
             source=queries.edition_source(version),
-            valid_from=version["edition"],
-            valid_to=queries.next_edition(database, version["edition"]),
+            valid_from=valid_from,
+            valid_to=valid_to,
             company=Company.model_validate(row) if row else None,
         )
     return conditional(request, response, if_none_match, body, current)

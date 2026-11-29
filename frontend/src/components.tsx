@@ -121,10 +121,10 @@ export function SearchForm({ compact, choices, initial }: { compact?: boolean; c
   </form>;
 }
 
-export function SourceLink({ source, edition }: { source: Source; edition: string }) {
+export function SourceLink({ source, edition }: { source: Source; edition?: string }) {
   const href = safeSource(source.url);
   return href
-    ? <a href={href} aria-label={`Sursa ONRC · ${formatDate(edition)}`} title={source.license}>Sursa ONRC</a>
+    ? <a href={href} aria-label={edition ? `Sursa ONRC · ${formatDate(edition)}` : undefined} title={source.license}>Sursa ONRC</a>
     : <span>Sursa ONRC</span>;
 }
 

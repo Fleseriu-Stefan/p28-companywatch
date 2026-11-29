@@ -321,6 +321,50 @@ def test_search_sort_and_cursor_survive_publication(published_data, engine):
 
 
 @pytest.mark.integration
+def test_as_of_history_groups_consecutive_observed_values(published_data, engine):
+    client, (old, new, later) = published_data
+    december = "2026-12-01"
+    with engine.begin() as connection:
+        for version, euid in ((new, "ROONRC.A"), (new, "ROONRC.B"), (old, "ROONRC.D")):
+            row = (
+                connection.execute(
+                    select(companies).where(
+                        companies.c.version_id == version, companies.c.euid == euid
+                    )
+                )
+                .mappings()
+                .one()
+            )
+            values = dict(row, version_id=later)
+            if euid == "ROONRC.B":
+                values["name"] = row["name"].lower()
+            connection.execute(insert(companies).values(**values))
+    publish(engine, new)
+    publish(engine, later)
+
+    observations = (
+        ("B", OCTOBER, old, "present", OCTOBER, december),
+        ("B", NOVEMBER, new, "present", OCTOBER, december),
+        ("B", december, later, "present", december, None),
+        ("A", OCTOBER, old, "present", OCTOBER, NOVEMBER),
+        ("A", december, later, "present", NOVEMBER, None),
+        ("D", OCTOBER, old, "present", OCTOBER, NOVEMBER),
+        ("D", NOVEMBER, new, "absent", NOVEMBER, december),
+        ("D", december, later, "present", december, None),
+    )
+    for suffix, when, version, status, start, end in observations:
+        response = client.get(f"{PREFIX}/companies/ROONRC.{suffix}", params={"as_of": when})
+        assert response.status_code == 200, response.text
+        observed = response.json()
+        assert observed["version_id"] == observed["source"]["resource_id"] == version
+        assert (observed["status"], observed["valid_from"], observed["valid_to"]) == (
+            status,
+            start,
+            end,
+        ), (suffix, when)
+
+
+@pytest.mark.integration
 def test_observed_history(published_data, engine):
     client, (old, new, _) = published_data
     publish(engine, new)
