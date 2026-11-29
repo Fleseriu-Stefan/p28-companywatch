@@ -419,14 +419,21 @@ def latest_diff(
     previous = queries.previous_version_id(database, current["edition"]) if current else None
     summary = None
     if previous:
-        added, removed, modified = count_changes(database, *comparison(previous, current_id))
-        summary = DiffCounts(
-            previous_version_id=previous,
-            current_version_id=current_id,
-            added=added,
-            removed=removed,
-            modified=modified,
-        )
+        summary = request.app.state.latest_diff
+        if (
+            summary is None
+            or str(summary.previous_version_id) != previous
+            or str(summary.current_version_id) != current_id
+        ):
+            added, removed, modified = count_changes(database, *comparison(previous, current_id))
+            summary = DiffCounts(
+                previous_version_id=previous,
+                current_version_id=current_id,
+                added=added,
+                removed=removed,
+                modified=modified,
+            )
+            request.app.state.latest_diff = summary
     return conditional(request, response, if_none_match, LatestDiff(comparison=summary), current_id)
 
 

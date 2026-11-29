@@ -15,7 +15,8 @@ export function Start({ editions, selected, query }: RegistryProps) {
     <section className="hero">
       <h1>Verifică o firmă înainte să semnezi cu ea.</h1>
       <p className="muted">Caută în exporturile oficiale ale Registrului Comerțului și vezi dacă firma și-a schimbat numele, sediul sau a dispărut între ediții.</p>
-      <SearchForm choices={choices.load.state === 'success' ? choices.load.data : undefined} initial={query} diff={summary} />
+      <SearchForm choices={choices.load.state === 'success' ? choices.load.data : undefined}
+        initial={query} diff={summary} loadingChanges={load.state === 'loading'} />
       {choices.load.state === 'error' && <Notice state="error" title="Filtrele nu s-au încărcat" retry={choices.retry} error={choices.load.error} />}
     </section>
     <section className="summary-grid">

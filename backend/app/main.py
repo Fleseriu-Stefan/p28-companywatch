@@ -28,6 +28,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         application.state.engine = database_engine
         application.state.sessions = Sessions()
         application.state.web_limit = WebLimit()
+        application.state.latest_diff = None
         try:
             yield
         finally:
