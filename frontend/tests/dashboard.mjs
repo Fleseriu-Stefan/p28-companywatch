@@ -112,6 +112,7 @@ try {
   await page.getByText('Indisponibil', { exact: true }).waitFor();
   await slider.press('End');
   await page.getByText('Observat', { exact: true }).waitFor();
+  await page.locator('.observation').getByText(/până în prezent/).waitFor();
   await page.getByRole('button', { name: 'Temă întunecată' }).click();
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
   await page.getByRole('link', { name: /Înapoi la rezultate/ }).click();
