@@ -30,7 +30,7 @@ def normalize_email(email):
 def create_user(connection, email, password, role):
     if not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
         raise AccountError(
-            f"Password must be between {MIN_PASSWORD} and {MAX_PASSWORD} characters."
+            f"Password must be at least {MIN_PASSWORD} characters and at most {MAX_PASSWORD}."
         )
     user = dict(id=str(uuid4()), email=normalize_email(email), role=role, active=True)
     try:
