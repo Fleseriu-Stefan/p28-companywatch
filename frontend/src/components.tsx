@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ApiError, formatDate, numberFormat, safeSource, type Choices, type Edition, type Source } from './api';
+import { ApiError, comparisonHref, formatDate, numberFormat, safeSource, type Choices, type DiffSummary, type Edition, type Source } from './api';
 
 const icons = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></>,
@@ -34,7 +34,7 @@ function NavItem({ name, symbol, href, current }: {
 }
 
 export function Shell({ screen, children, current, historyLink, query, account }: {
-  screen: 'start' | 'results' | 'company'; children: ReactNode; current?: Edition; historyLink?: string; query: URLSearchParams; account: ReactNode;
+  screen: 'start' | 'results' | 'company' | 'changelog'; children: ReactNode; current?: Edition; historyLink?: string; query: URLSearchParams; account: ReactNode;
 }) {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
   const [hash, setHash] = useState(location.hash);
@@ -62,10 +62,10 @@ export function Shell({ screen, children, current, historyLink, query, account }
     <div className="layout">
       <nav aria-label="Navigare principală">
         <p>Companii</p>
-        <NavItem name="Caută firme" symbol="search" href="/" current={screen !== 'company' || hash !== '#istoric'} />
+        <NavItem name="Caută firme" symbol="search" href="/" current={screen !== 'changelog' && (screen !== 'company' || hash !== '#istoric')} />
         <NavItem name="Istoric observat" symbol="history" href={historyLink ?? '/#cauta'} current={hash === '#istoric'} />
         <p>Date ONRC</p>
-        <NavItem name="Compară ediții" symbol="diff" />
+        <NavItem name="Compară ediții" symbol="diff" href="/editii" current={screen === 'changelog'} />
         <NavItem name="Analiză" symbol="chart" />
         <NavItem name="Vizualizări salvate" symbol="saved" />
         <p>Resurse</p>
@@ -106,7 +106,9 @@ export function Filters({ choices, initial }: { choices?: Choices; initial: URLS
   </div>;
 }
 
-export function SearchForm({ compact, choices, initial }: { compact?: boolean; choices?: Choices; initial: URLSearchParams }) {
+export function SearchForm({ compact, choices, initial, diff }: {
+  compact?: boolean; choices?: Choices; initial: URLSearchParams; diff?: DiffSummary | null;
+}) {
   const id = compact ? 'search-compact' : 'cauta';
   return <form role="search" action="/rezultate">
     <div className={compact ? 'search compact' : 'search big'}>
@@ -117,9 +119,13 @@ export function SearchForm({ compact, choices, initial }: { compact?: boolean; c
     </div>
     {!compact && <>
       <div className="flow chips"><span className="muted">Arată doar:</span>
-        <Pending className="chip">Firmele modificate între ediții</Pending>
-        <Pending className="chip">Firmele apărute</Pending>
-        <Pending className="chip">Firmele dispărute</Pending>
+        {([
+          ['modified', 'Firmele modificate între ediții'],
+          ['added', 'Firmele apărute'],
+          ['removed', 'Firmele dispărute'],
+        ] as const).map(([type, label]) => diff
+          ? <a className="button chip" key={type} href={comparisonHref(diff.previous_version_id, diff.current_version_id, type)}>{label}</a>
+          : <Pending className="chip" key={type}>{label}</Pending>)}
       </div>
       <details><summary>Filtre avansate</summary><Filters choices={choices} initial={initial} /></details>
     </>}

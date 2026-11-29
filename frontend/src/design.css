@@ -155,7 +155,7 @@ main { min-width: 0; padding: var(--space-10) var(--space-10) var(--space-20) }
 .big input { font-size: 18px }
 .chips { margin-top: var(--space-4); font-size: 14px }
 .chip { border-radius: var(--radius-pill); padding-inline: 14px }
-.chip[aria-pressed="true"] { background: var(--ink-soft); border-color: var(--ink); color: var(--ink) }
+.chip:is([aria-pressed="true"], [aria-current="true"]) { background: var(--ink-soft); border-color: var(--ink); color: var(--ink) }
 details { margin-top: var(--space-3) }
 summary { min-height: var(--touch); align-content: center; width: fit-content; cursor: pointer; color: var(--ink); font-weight: 500 }
 .filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); max-width: 760px; margin-bottom: var(--space-4) }
@@ -252,6 +252,16 @@ button:disabled:hover { background: var(--sheet); box-shadow: none; transform: n
 button[aria-disabled] small { font-size: 12px; white-space: nowrap }
 .comparison-status { padding: var(--space-3) var(--space-4) }
 .notice button { margin-top: var(--space-3) }
+.changelog h1 + p { margin-top: var(--space-2) }
+.changelog-pair, .changelog-results { padding: var(--space-4) }
+.changelog-pair > div { flex: 1 1 0; min-width: 0 }
+.changelog-results { margin-top: var(--space-4) }
+.changelog-results h2 { margin-bottom: var(--space-4) }
+.changelog-table :is(th, td) { vertical-align: top }
+.changelog-table th small { display: block }
+.changelog-table .badge.added { color: var(--added) }
+.changelog-table .badge.removed { color: var(--removed) }
+.changelog-table .badge.changed { color: var(--changed) }
 @media (max-width: 1050px) {
   .company-columns { grid-template-columns: minmax(0, 1fr) }
 }
@@ -274,6 +284,13 @@ button[aria-disabled] small { font-size: 12px; white-space: nowrap }
   .comparison :is(th, td) { padding: 10px var(--space-2); font-size: 14px }
   .comparison .new-value { padding-inline: var(--space-1) }
   .comparison .new-value .icon { display: none }
+  .changelog-pair { display: grid }
+  .changelog-pair > span { display: none }
+  .changelog-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .changelog-table, .changelog-table :is(tbody, tr, th, td) { display: block }
+  .changelog-table tbody + tbody { border-top: 1px solid var(--rule); margin-top: var(--space-2) }
+  .changelog-table :is(th, td) { padding: var(--space-1) 0; border: 0 }
+  .changelog-table [data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 14px; font-weight: 600 }
   .observation { grid-template-columns: minmax(0, 1fr); justify-items: start }
 }
 @media (prefers-reduced-motion: reduce) {

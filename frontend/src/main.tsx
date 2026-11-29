@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Account } from './Account';
+import { Changelog } from './Changelog';
 import { CompanyPage } from './CompanyPage';
 import { Results, Start } from './Registry';
 import { ApiError, operatorRequest, useRead, type Edition, type SavedSearch } from './api';
@@ -19,13 +20,15 @@ function companyEuid() {
 }
 const euid = companyEuid();
 const savedSlug = /^\/v\/([^/]+)$/.exec(location.pathname)?.[1];
-const screen = euid ? 'company' : location.pathname === '/rezultate' || savedSlug ? 'results' : 'start';
+const screen = euid ? 'company' : location.pathname === '/editii' ? 'changelog'
+  : location.pathname === '/rezultate' || savedSlug ? 'results' : 'start';
 const theme = localStorage.getItem('companywatch-theme');
 document.documentElement.dataset.theme = theme === 'dark' || theme === 'light'
   ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-document.title = ({
-  start: 'Caută firme', results: 'Rezultatele căutării', company: 'Profilul firmei',
-})[screen] + ' · CompanyWatch';
+const screenTitle = {
+  start: 'Caută firme', results: 'Rezultatele căutării', company: 'Profilul firmei', changelog: 'Compară ediții',
+}[screen];
+document.title = screenTitle + ' · CompanyWatch';
 
 function App() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -59,7 +62,7 @@ function App() {
   return <Shell screen={screen} current={current} historyLink={euid ? '#istoric' : undefined} query={query} account={account}>
     {load.state === 'error' && <Notice state="error" title="Edițiile nu s-au încărcat" retry={retry} error={load.error} />}
     {screen === 'start' && <Start {...registry} />}
-    {screen !== 'start' && load.state !== 'success' && <h1>{screen === 'results' ? 'Rezultatele căutării' : 'Profilul firmei'}</h1>}
+    {screen !== 'start' && load.state !== 'success' && <h1>{screenTitle}</h1>}
     {screen !== 'start' && load.state === 'loading' && <Notice state="loading" title="Se încarcă edițiile ONRC" />}
     {savedSlug && saved.load.state === 'loading' && <Notice state="loading" title="Se încarcă căutarea salvată" />}
     {savedSlug && saved.load.state === 'error' && (saved.load.error instanceof ApiError && saved.load.error.status === 404
@@ -68,6 +71,7 @@ function App() {
     {screen === 'results' && load.state === 'success' && (!savedSlug || saved.load.state === 'success')
       && <Results {...registry} signedIn={signedIn === true} onSignOut={() => setSignedIn(false)} />}
     {euid && load.state === 'success' && <CompanyPage editions={editions} current={current} selected={selected} euid={euid} query={query} />}
+    {screen === 'changelog' && load.state === 'success' && <Changelog editions={editions} current={current} query={query} />}
   </Shell>;
 }
 

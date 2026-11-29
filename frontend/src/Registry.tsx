@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ApiError, endpoint, formatDate, numberFormat, operatorRequest, read, useRead, type Choices, type DiffSummary, type Edition, type Page, type SavedSearch } from './api';
+import { ApiError, comparisonHref, endpoint, formatDate, numberFormat, operatorRequest, read, useRead, type Choices, type DiffSummary, type Edition, type Page, type SavedSearch } from './api';
 import { Filters, Icon, Notice, Pending, SearchForm, SourceLink } from './components';
 
 type RegistryProps = { editions: Edition[]; selected?: Edition; query: URLSearchParams };
@@ -15,13 +15,15 @@ export function Start({ editions, selected, query }: RegistryProps) {
     <section className="hero">
       <h1>Verifică o firmă înainte să semnezi cu ea.</h1>
       <p className="muted">Caută în exporturile oficiale ale Registrului Comerțului și vezi dacă firma și-a schimbat numele, sediul sau a dispărut între ediții.</p>
-      <SearchForm choices={choices.load.state === 'success' ? choices.load.data : undefined} initial={query} />
+      <SearchForm choices={choices.load.state === 'success' ? choices.load.data : undefined} initial={query} diff={summary} />
       {choices.load.state === 'error' && <Notice state="error" title="Filtrele nu s-au încărcat" retry={choices.retry} error={choices.load.error} />}
     </section>
     <section className="summary-grid">
       <div><h2>Ce s-a schimbat în ultimul export</h2>
         <p className="muted">Comparăm fiecare ediție ONRC cu cea dinainte, firmă cu firmă.</p>
-        <Pending>Vezi toate modificările</Pending>
+        {summary
+          ? <a className="button" href={comparisonHref(summary.previous_version_id, summary.current_version_id)}>Vezi toate modificările</a>
+          : <Pending>Vezi toate modificările</Pending>}
       </div>
       {load.state === 'loading' && <Notice state="loading" title="Pregătim rezumatul edițiilor" />}
       {load.state === 'error' && <Notice state="error" title="Rezumatul nu s-a încărcat" retry={retry} error={load.error} />}
