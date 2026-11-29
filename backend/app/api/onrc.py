@@ -271,6 +271,7 @@ def export_search_csv(
         query,
         if_none_match,
         extension="csv",
+        cache_key="search-csv-v1",
         media_type="text/csv",
         chunks=csv_chunks,
     )
@@ -297,19 +298,20 @@ def export_search_xlsx(
         query,
         if_none_match,
         extension="xlsx",
+        cache_key="search-xlsx-v2",
         media_type=XLSX_MEDIA_TYPE,
         chunks=partial(xlsx_chunks, output=output),
     )
 
 
-def export_search(request, database, query, if_none_match, *, extension, media_type, chunks):
+def export_search(
+    request, database, query, if_none_match, *, extension, cache_key, media_type, chunks
+):
     version_id = str(query.version) if query.version else queries.current_version_id(database)
     version = queries.get_version(database, version_id) if version_id else None
     if version is None:
         raise HTTPException(404, "Published version is unavailable.")
-    headers = cache_headers(
-        request, [f"search-{extension}-v1", version_id, query.model_dump(mode="json")]
-    )
+    headers = cache_headers(request, [cache_key, version_id, query.model_dump(mode="json")])
     if matches_etag(if_none_match, headers["ETag"]):
         return Response(status_code=304, headers=headers)
     filename = f"companywatch-{version['edition']}.{extension}"

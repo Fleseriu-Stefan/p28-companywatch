@@ -336,10 +336,22 @@ def test_xlsx_exports_the_csv_selection_with_native_dates_and_literal_text(publi
     filename = f'attachment; filename="companywatch-{OCTOBER}.xlsx"'
     assert response.headers["content-disposition"] == filename
     workbook = load_workbook(BytesIO(response.content))
-    rows = list(workbook.active.iter_rows())
+    sheet = workbook.active
+    rows = list(sheet.iter_rows())
     header = [cell.value for cell in rows[0]]
-    assert header == list(csv_rows[0])
-    fields = [{key: cell for key, cell in zip(header, row, strict=True)} for row in rows[1:]]
+    assert header == [
+        "EUID",
+        "CUI",
+        "Nr. înmatriculare",
+        "Denumire",
+        "Formă juridică",
+        "Județ",
+        "Localitate",
+        "Data înmatriculării",
+    ]
+    assert all(cell.font.bold for cell in rows[0])
+    assert sheet.freeze_panes == "A2"
+    fields = [{key: cell for key, cell in zip(csv_rows[0], row, strict=True)} for row in rows[1:]]
     assert [row["euid"].value for row in fields] == [row["euid"] for row in csv_rows]
     assert len(fields) == len(names)
     for row in fields:
@@ -349,6 +361,7 @@ def test_xlsx_exports_the_csv_selection_with_native_dates_and_literal_text(publi
         assert row["registration"].value == "#N/A"
     assert fields[0]["registration_date"].data_type == "d"
     assert fields[0]["registration_date"].value == datetime(2021, 12, 1)
+    assert fields[0]["registration_date"].number_format == "dd.mm.yyyy"
     assert fields[-1]["registration_date"].value is None
     etag = response.headers["etag"]
     conditional = client.get(path, params=params, headers={"If-None-Match": etag})
