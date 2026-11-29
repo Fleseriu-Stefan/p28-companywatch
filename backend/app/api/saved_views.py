@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from secrets import token_hex
 from typing import Annotated, Literal
 from uuid import UUID
@@ -10,8 +10,8 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import operator, same_origin, unavailable
 from app.api.onrc import Database, IfNoneMatch, WebSort, conditional
-from app.api.onrc_queries import current_version_id, get_version
-from app.etl.models import saved_views
+from app.api.onrc_queries import PUBLISHED, current_version_id, get_version
+from app.etl.models import saved_views, versions
 
 public = APIRouter(prefix="/saved-views")
 write = APIRouter(
@@ -73,6 +73,15 @@ class SavedFields(BaseModel):
     created_at: datetime
 
 
+class SavedViewSummary(SavedFields):
+    kind: Literal["search", "analysis"]
+    edition: date
+
+
+class SavedViewsResponse(BaseModel):
+    items: list[SavedViewSummary]
+
+
 class SavedSearch(NewSearch, SavedFields):
     version_id: UUID
 
@@ -106,6 +115,30 @@ def save_view(body: NewView, request: Request, response: Response):
         raise unavailable() from None
     response.headers["Cache-Control"] = "no-store"
     return saved_view_model.validate_python(dict(row, created_at=created))
+
+
+@public.get("", response_model=SavedViewsResponse)
+def list_views(
+    request: Request, database: Database, response: Response, if_none_match: IfNoneMatch = None
+):
+    """List the public links and edition metadata of saved views."""
+    fields = saved_views.c
+    statement = (
+        select(fields.slug, fields.kind, versions.c.edition, fields.created_at)
+        .join(versions, versions.c.id == fields.version_id)
+        .where(PUBLISHED)
+        .order_by(fields.created_at.desc(), fields.slug)
+    )
+    items = [
+        SavedViewSummary(
+            slug=row.slug,
+            kind=row.kind,
+            edition=row.edition,
+            created_at=row.created_at.replace(tzinfo=UTC),
+        )
+        for row in database.execute(statement)
+    ]
+    return conditional(request, response, if_none_match, SavedViewsResponse(items=items))
 
 
 @public.get("/{slug}", response_model=SavedView)

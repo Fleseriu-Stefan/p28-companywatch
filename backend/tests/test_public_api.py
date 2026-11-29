@@ -13,7 +13,7 @@ from sqlalchemy import delete, insert, select, update
 from sqlalchemy import text as sql_text
 
 from app.auth.models import api_keys, users
-from app.etl.models import companies, publications, versions
+from app.etl.models import companies, publications, saved_views, versions
 from app.etl.service import DATASET
 from app.main import create_app
 
@@ -301,6 +301,64 @@ def test_csv_exports_all_matching_rows_from_the_selected_edition(published_data,
     empty = client.get(path, params={**params, "cui": "123"})
     assert empty.status_code == 200
     assert len(empty.content.splitlines()) == 1
+
+
+@pytest.mark.integration
+def test_public_saved_views_directory_lists_both_kinds_and_pinned_editions(published_data, engine):
+    _, (old, new, _) = published_data
+    search_slug, analysis_slug = uuid4().hex, uuid4().hex
+    path = WEB + "/saved-views"
+    with TestClient(create_app(engine), client=("192.0.2.2", 1000)) as visitor:
+        assert visitor.get(path).json() == {"items": []}
+        with engine.begin() as connection:
+            connection.execute(
+                insert(saved_views),
+                [
+                    dict(
+                        slug=search_slug,
+                        kind="search",
+                        version_id=old,
+                        filters={"q": "42"},
+                        created_at=datetime(2026, 11, 20, 9),
+                    ),
+                    dict(
+                        slug=analysis_slug,
+                        kind="analysis",
+                        version_id=new,
+                        filters={"group_by": "county"},
+                        created_at=datetime(2026, 11, 21, 10),
+                    ),
+                ],
+            )
+        try:
+            publish(engine, new)
+            response = visitor.get(path)
+            assert response.status_code == 200, response.text
+            assert response.json() == {
+                "items": [
+                    {
+                        "slug": analysis_slug,
+                        "kind": "analysis",
+                        "edition": NOVEMBER,
+                        "created_at": "2026-11-21T10:00:00Z",
+                    },
+                    {
+                        "slug": search_slug,
+                        "kind": "search",
+                        "edition": OCTOBER,
+                        "created_at": "2026-11-20T09:00:00Z",
+                    },
+                ]
+            }
+            cached = visitor.get(path, headers={"If-None-Match": response.headers["etag"]})
+            assert cached.status_code == 304
+            assert visitor.get(f"{path}/{search_slug}").json()["version_id"] == old
+            assert visitor.get(f"{path}/{analysis_slug}").json()["version_id"] == new
+        finally:
+            with engine.begin() as connection:
+                connection.execute(
+                    delete(saved_views).where(saved_views.c.slug.in_((search_slug, analysis_slug)))
+                )
 
 
 @pytest.mark.integration
