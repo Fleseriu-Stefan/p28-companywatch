@@ -53,7 +53,8 @@ revision with the application's heads. The original M1 revision is
 in `0003_public_api_indexes`. Authentication and key usage storage are added by
 `0004_auth_access`. Revision `0005_schema_review` adds per-version source schema
 and mapping metadata. Revision `0006_saved_views` adds saved view kinds and JSON
-filters pinned to a published version by foreign key.
+filters pinned to a published version by foreign key. Revision `0007_company_visits`
+adds private history keyed by operator and EUID.
 [Health contract C-001](CONTRACTS.md#c-001--health-and-api-documentation)
 
 ## M2 ingest and publication
@@ -92,6 +93,7 @@ The local Step B database contains both published editions under D-018.
 | `company_version_rows` | The eight retained fields in versioned legal-entity snapshots |
 | `dataset_publications` | Current snapshot pointer |
 | `users`, `api_keys`, `api_usage` | Operator accounts, key digests and current UTC request counters |
+| `company_visits` | Up to 50 distinct company profiles per operator with last visit timestamps |
 
 The original M1 database uses `companywatch_mysql_data` in project
 `companywatch`. The M2 default project uses `companywatch-m2_mysql_data`.

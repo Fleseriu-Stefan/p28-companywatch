@@ -31,16 +31,11 @@ function NavItem({ name, symbol, href, current }: {
   return <a href={href} aria-current={current ? 'page' : undefined}><Icon name={symbol} />{name}</a>;
 }
 
-export function Shell({ screen, children, current, historyLink, query, account }: {
-  screen: 'start' | 'results' | 'company' | 'changelog' | 'analysis' | 'saved-views'; children: ReactNode; current?: Edition; historyLink?: string; query: URLSearchParams; account: ReactNode;
+export function Shell({ screen, children, current, signedIn, query, account }: {
+  screen: 'start' | 'results' | 'company' | 'changelog' | 'analysis' | 'saved-views' | 'company-visits';
+  children: ReactNode; current?: Edition; signedIn: boolean; query: URLSearchParams; account: ReactNode;
 }) {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
-  const [hash, setHash] = useState(location.hash);
-  useEffect(() => {
-    function updateHash() { setHash(location.hash); }
-    window.addEventListener('hashchange', updateHash);
-    return () => window.removeEventListener('hashchange', updateHash);
-  }, []);
   function toggleTheme() {
     const theme = dark ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
@@ -60,8 +55,8 @@ export function Shell({ screen, children, current, historyLink, query, account }
     <div className="layout">
       <nav aria-label="Navigare principală">
         <p>Companii</p>
-        <NavItem name="Caută firme" symbol="search" href="/" current={screen === 'start' || screen === 'results' || (screen === 'company' && hash !== '#istoric')} />
-        <NavItem name="Istoric observat" symbol="history" href={historyLink ?? '/#cauta'} current={hash === '#istoric'} />
+        <NavItem name="Caută firme" symbol="search" href="/" current={screen === 'start' || screen === 'results' || screen === 'company'} />
+        {signedIn && <NavItem name="Firme vizitate" symbol="history" href="/vizitate" current={screen === 'company-visits'} />}
         <p>Date ONRC</p>
         <NavItem name="Compară ediții" symbol="diff" href="/editii" current={screen === 'changelog'} />
         <NavItem name="Analiză" symbol="chart" href="/analiza" current={screen === 'analysis'} />

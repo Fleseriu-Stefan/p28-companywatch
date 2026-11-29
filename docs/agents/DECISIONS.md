@@ -25,6 +25,7 @@
 - D-018 · Reproducible ONRC EUID subset
 - D-020 · Draft 2 design for the main ONRC workflow
 - D-021 · Reproducible saved views
+- D-022 · Private company visit history
 
 ### [Onrc schema review](decisions/onrc-schema-review.md)
 - D-019 · Later official ONRC editions and schema review
@@ -180,3 +181,12 @@
 - **Rule:** Authenticated curators and administrators can create and manage saved views. Visitors can open stable links without write permission. Use one `saved_views` table and `/v/{slug}` route, with a stored kind. Search views retain the query, active filters and sort. Analysis views retain filters and chart configuration when analysis saving is implemented. Store the exact published version or version pair required by the view and resolve the current publication at save time when a version is omitted. Keep links and versions available across restarts and later publications until authorized deletion.
 - **Why:** Both a registry search and an analysis need to reproduce the same selection when opened from a shared link.
 - **Evidence:** D-012 and the project owner's approval of the Unit 2 plan and stored view kind on 2026-11-29.
+
+## D-022 · Private company visit history
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Rule:** Replace the shared sidebar's „Istoric observat” link with „Firme vizitate” at `/vizitate` for signed-in curators and administrators. The company profile includes observed history under D-010. Record an operator's resolved company profiles in `company_visits` with `user_id`, EUID and UTC `last_visited_at`. Keep the latest 50 distinct EUIDs per operator, newest first. An operator can view or clear only their own visits under C-004.
+- **Visual review:** For this change, reuse the approved „Vizualizări salvate” directory layout and Draft 2 components. The project owner reviews the implementation screenshots at 360, 768 and 1440 px in light and dark themes. This change requires no new mock or Figma round under D-002.
+- **Why:** Give operators a private shortcut back to companies they recently opened.
+- **Evidence:** The project owner approved D-022, the C-004 amendment and the plan with this visual review adjustment on 2026-11-29.
+- **Confirmed:** 2026-11-29

@@ -26,6 +26,7 @@ const company = {
 const previous = { ...company, county: 'București', locality: 'Sectorul 6' };
 const resultPath = '/rezultate';
 const savedViewsPath = '/vizualizari';
+const visitsPath = '/vizitate';
 const companyPath = '/firma/' + encodeURIComponent(euid);
 
 try {
@@ -49,6 +50,8 @@ try {
   let signedIn = false;
   let saved;
   let savedAnalysis;
+  let visits = [];
+  let visitState = 'success';
   const slug = '1a2b3c4d5e6f';
   const analysisSlug = 'abcdef012345';
   page.on('pageerror', error => errors.push(error.message));
@@ -69,6 +72,24 @@ try {
     }
     if (!signedIn) {
       await route.fulfill({ status: 401, json: { detail: 'Sign in.' } });
+    } else if (path.endsWith('/company-visits')) {
+      const method = route.request().method();
+      if (method === 'POST') {
+        assert.deepEqual(route.request().postDataJSON(), { euid });
+        visits = [
+          { euid, name: company.name, cui: '42', county: 'Brașov', locality: 'Municipiul Brașov', last_visited_at: '2026-11-29T19:00:34Z' },
+          { euid: 'ROONRC.TEST/PARTIAL', name: 'Firma sintetică din Codlea', cui: null, county: null, locality: 'Codlea', last_visited_at: '2026-07-01T21:30:56Z' },
+        ];
+        await route.fulfill({ status: 204 });
+      } else if (method === 'DELETE') {
+        visits = [];
+        await route.fulfill({ status: 204 });
+      } else {
+        assert.equal(method, 'GET');
+        if (visitState === 'loading') return;
+        if (visitState === 'error') await route.fulfill({ status: 503, json: { detail: 'Unavailable' } });
+        else await route.fulfill({ json: { items: visits } });
+      }
     } else if (path.endsWith('/saved-views')) {
       const body = route.request().postDataJSON();
       if (body.kind === 'analysis') {
@@ -333,6 +354,58 @@ try {
     await captureSavedViewState('saved-analysis');
   }
 
+  signedIn = false;
+  await page.goto(new URL(visitsPath, base).href);
+  await page.getByText('Autentifică-te pentru a vedea firmele vizitate.').waitFor();
+  const visitsNav = page.getByRole('navigation').getByRole('link', { name: 'Firme vizitate' });
+  assert.equal(await visitsNav.count(), 0);
+  assert.equal(await page.getByRole('navigation').getByRole('link', { name: 'Istoric observat' }).count(), 0);
+  await captureSavedViewState('DS-CW-vizitate.signed-out');
+  signedIn = true;
+  const visitRecorded = page.waitForResponse(response =>
+    response.url().endsWith('/api/v1/company-visits') && response.request().method() === 'POST' && response.status() === 204);
+  await page.goto(new URL(companyPath, base).href);
+  await visitRecorded;
+  await page.locator('#istoric').waitFor();
+  await visitsNav.click();
+  await page.waitForURL('**/vizitate');
+  const visitLink = page.getByRole('listitem').getByRole('link', { name: company.name });
+  await visitLink.waitFor();
+  assert.equal(await visitLink.getAttribute('href'), companyPath);
+  assert.equal(await visitsNav.getAttribute('aria-current'), 'page');
+  const firstVisit = page.getByRole('listitem').filter({ hasText: company.name });
+  assert.equal(await firstVisit.locator('time').textContent(), '29.11.2026, 21:00');
+  await firstVisit.getByText('CUI 42 · Brașov · Municipiul Brașov', { exact: true }).waitFor();
+  const partialVisit = page.getByRole('listitem').filter({ hasText: 'Firma sintetică din Codlea' });
+  assert.equal(await partialVisit.locator('time').textContent(), '02.07.2026, 00:30');
+  await partialVisit.getByText('Codlea', { exact: true }).waitFor();
+  assert.doesNotMatch(await partialVisit.innerText(), /·/);
+  await captureSavedViewState('DS-CW-vizitate.success');
+  await page.getByRole('button', { name: 'Șterge istoricul' }).click();
+  await page.getByText('Nu ai vizitat încă nicio firmă.').waitFor();
+  assert.deepEqual(visits, []);
+  await captureSavedViewState('DS-CW-vizitate.empty');
+
+  if (captures) {
+    for (visitState of ['loading', 'error', 'success']) {
+      if (visitState === 'success') {
+        visits = Array.from({ length: 50 }, (_, index) => ({
+          euid: `${euid}-${index}`,
+          name: `Compania sintetică pentru Servicii de Consultanță și Dezvoltare Regională Interjudețeană ${index + 1} S.R.L.`,
+          last_visited_at: '2026-11-29T19:00:00Z',
+        }));
+      }
+      await page.goto(new URL(visitsPath, base).href, { waitUntil: 'domcontentloaded' });
+      if (visitState === 'success') {
+        await page.getByRole('listitem').nth(49).waitFor();
+      } else {
+        await page.getByRole('main').locator(`.notice.${visitState}`).waitFor();
+      }
+      await captureSavedViewState(`DS-CW-vizitate.${visitState === 'success' ? 'long-text' : visitState}`);
+    }
+  }
+  signedIn = false;
+
   if (captures) {
     const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath,
       'DS-CW-istoric.company': companyPath, 'DS-CW-editii': '/editii', 'DS-CW-analiza': '/analiza',
@@ -372,7 +445,7 @@ try {
     }
   }
   assert(requests.every(url => url.pathname.startsWith('/api/web/v1/')
-    || /^\/api\/v1\/(auth\/(me|login|logout)|saved-views)$/.test(url.pathname)));
+    || /^\/api\/v1\/(auth\/(me|login|logout)|saved-views|company-visits)$/.test(url.pathname)));
   assert.deepEqual(errors, []);
   console.log('Dashboard browser checks passed.');
 } finally {
