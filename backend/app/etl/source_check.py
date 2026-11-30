@@ -62,8 +62,14 @@ def catalog_validators(client, source):
 def check_source(client, source, baseline):
     try:
         current = catalog_validators(client, source)
-    except (httpx.HTTPError, ETLError, ValueError, TypeError, KeyError, StopIteration):
-        return "error", baseline
+    except httpx.ConnectTimeout:
+        return "error", baseline, "connect_timeout"
+    except httpx.HTTPStatusError as error:
+        return "error", baseline, f"http_{error.response.status_code}"
+    except httpx.HTTPError:
+        return "error", baseline, "request_error"
+    except (ETLError, ValueError, TypeError, KeyError, StopIteration):
+        return "error", baseline, "invalid_source_response"
     observed = {key: value for key, value in current.items() if value is not None}
     comparable = {
         key: value
@@ -71,9 +77,9 @@ def check_source(client, source, baseline):
         if key in baseline and (key != "hash" or len(value) == len(baseline[key]))
     }
     if not comparable:
-        return "error", baseline | observed
+        return "error", baseline | observed, "missing_validators"
     changed = any(value != baseline[key] for key, value in comparable.items())
-    return ("changed" if changed else "unchanged"), baseline | observed
+    return ("changed" if changed else "unchanged"), baseline | observed, None
 
 
 def published_baseline(connection, source):
@@ -115,19 +121,23 @@ def check_due_sources(engine, client, now):
                 if previous is not None
                 else published_baseline(connection, source)
             )
-        result, validators = check_source(client, source, baseline)
+        result, validators, reason = check_source(client, source, baseline)
+        if reason is not None:
+            logger.warning("ONRC source check failed for edition %s (%s).", source.edition, reason)
         with engine.begin() as connection:
             statement = insert(source_checks).values(
                 edition=source.edition,
                 checked_at=now,
                 result=result,
                 validators=validators,
+                reason=reason,
             )
             connection.execute(
                 statement.on_duplicate_key_update(
                     checked_at=now,
                     result=result,
                     validators=validators,
+                    reason=reason,
                 )
             )
 

@@ -149,9 +149,30 @@ def test_role_matrix_and_key_lifecycle(engine, auth):
         assert checks.status_code == 200
         assert checks.headers["cache-control"] == "no-store"
         assert checks.json()["items"] == [
-            {"edition": "2026-10-19", "checked_at": None, "result": None},
-            {"edition": "2026-11-04", "checked_at": None, "result": None},
+            {"edition": "2026-10-19", "checked_at": None, "result": None, "reason": None},
+            {"edition": "2026-11-04", "checked_at": None, "result": None, "reason": None},
         ]
+        try:
+            with engine.begin() as connection:
+                connection.execute(
+                    text(
+                        "INSERT INTO onrc_source_checks "
+                        "(edition, checked_at, result, validators, reason) "
+                        "VALUES ('2026-10-19', '2026-11-29 12:00:00', 'error', JSON_OBJECT(), "
+                        "'connect_timeout')"
+                    )
+                )
+            assert other.get(SOURCE_CHECKS).json()["items"][0] == {
+                "edition": "2026-10-19",
+                "checked_at": "2026-11-29T12:00:00Z",
+                "result": "error",
+                "reason": "connect_timeout",
+            }
+        finally:
+            with engine.begin() as connection:
+                connection.execute(
+                    text("DELETE FROM onrc_source_checks WHERE edition = '2026-10-19'")
+                )
         assert other.get(EXTERNAL).status_code == 401
         assert (
             other.post(CURATORS, json={"email": curator["email"], "role": "admin"}).status_code
