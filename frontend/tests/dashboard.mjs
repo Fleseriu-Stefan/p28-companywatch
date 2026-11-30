@@ -190,7 +190,7 @@ try {
         ...(state === 'long-text' ? [{ slug: 'a'.repeat(64), kind: 'analysis', edition: newDate,
           created_at: '2026-11-29T00:00:00Z' }] : []),
       ] },
-      [`/companies/${encodeURIComponent(removedEuid)}`]: version === oldId
+      [`/companies/${encodeURIComponent(removedEuid)}`]: requestedDate === oldDate
         ? { status: 'present', version_id: oldId, source, valid_from: oldDate, valid_to: newDate, company: removed.previous }
         : { status: 'absent', version_id: newId, source },
       [`/companies/${encodeURIComponent(euid)}`]: state === 'empty' || (requestedDate && requestedDate < oldDate)
@@ -355,14 +355,15 @@ try {
   );
   const changes = page.getByRole('table', { name: 'Schimbări în registru' });
   assert(await comparisonNote.isVisible());
-  assert(await comparisonNote.evaluate((note, table) =>
-    Boolean(note.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING), await changes.elementHandle()));
+  assert((await comparisonNote.boundingBox()).y < (await changes.boundingBox()).y);
   await captureSavedViewState('DS-CW-editii.registry-presence');
   await page.getByRole('link', { name: removedLabel, exact: true }).click();
   await page.getByRole('link', { name: 'Firma dispărută', exact: true }).waitFor();
   assert(requests.some(url => url.pathname.endsWith(`/versions/${oldId}/diff/${newId}`)
     && url.searchParams.get('change_type') === 'removed'));
   await page.getByRole('link', { name: 'Firma dispărută', exact: true }).click();
+  await page.getByLabel('Ediția curentă').selectOption(newId);
+  await page.getByLabel('Ediția anterioară').selectOption(oldId);
   const profilePresence = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Firma în registru' }) });
   await profilePresence.waitFor({ timeout: 5000 });
   assert.deepEqual(await profilePresence.getByRole('cell').allTextContents(), ['Da', 'Nu']);

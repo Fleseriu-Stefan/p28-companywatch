@@ -6,7 +6,8 @@ export const companyFields: [Exclude<keyof Company, 'euid'>, string][] = [
   ['county', 'Județ'], ['locality', 'Localitate'], ['name', 'Denumire'], ['cui', 'CUI'],
   ['registration', 'Număr de înmatriculare'], ['legal_form', 'Formă juridică'], ['registration_date', 'Data înmatriculării'],
 ];
-export const changeLabels = { added: 'Apărută', removed: 'Dispărută', modified: 'Modificată', unchanged: 'Neschimbată' };
+export const changeLabels = { added: 'Apărută', removed: 'Nu mai apare în registru', modified: 'Modificată', unchanged: 'Neschimbată' };
+export const registryPresenceLabel = 'Firma în registru';
 const day = 86_400_000;
 const iso = (offset: number) => new Date(offset * day).toISOString().slice(0, 10);
 const dayNumber = (date: string) => Date.parse(date + 'T00:00:00Z') / day;
@@ -83,7 +84,7 @@ function Comparison({ editions, current, euid }: { editions: Edition[]; current?
                             <FieldValue field={field} company={row.current} />
                           </span></td>
                         </tr>)
-                      : <tr><th scope="row">Prezență</th><td>{row.previous ? 'Prezentă în ediție' : 'Absentă din ediție'}</td><td>{row.current ? 'Prezentă în ediție' : 'Absentă din ediție'}</td></tr>}
+                      : <tr><th scope="row">{registryPresenceLabel}</th><td>{row.previous ? 'Da' : 'Nu'}</td><td>{row.current ? 'Da' : 'Nu'}</td></tr>}
                   </tbody>
                 </table>
                 {row.previous && row.current && unchanged.length > 0 && <>

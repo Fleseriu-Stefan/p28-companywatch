@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { changeLabels, companyFields, FieldValue } from './CompanyPage';
+import { changeLabels, companyFields, FieldValue, registryPresenceLabel } from './CompanyPage';
 import { comparisonHref, endpoint, formatDate, numberFormat, read, useRead, type DiffPage, type DiffRow, type Edition } from './api';
 import { Notice, SourceLink } from './components';
 
 const filters = [
-  ['changed', 'Toate schimbările'], ['modified', 'Modificate'], ['added', 'Apărute'], ['removed', 'Dispărute'],
+  ['changed', 'Toate schimbările'], ['modified', 'Modificate'], ['added', 'Apărute'], ['removed', changeLabels.removed],
 ] as const;
 
 function ChangeRows({ row, before, after }: { row: DiffRow; before: Edition; after: Edition }) {
   const company = row.current ?? row.previous;
   const version = row.current ? after : before;
   const fields = companyFields.filter(([field]) => row.changed_fields.includes(field));
-  const rows = fields.length ? fields : [[null, 'Prezență']] as const;
+  const rows = fields.length ? fields : [[null, registryPresenceLabel]] as const;
   const label = row.change_type;
   return <tbody className="changelog-row" role="rowgroup">
     {rows.map(([field, name], index) => <tr role="row" key={name}>
@@ -26,10 +26,10 @@ function ChangeRows({ row, before, after }: { row: DiffRow; before: Edition; aft
       </>}
       <td role="cell" data-label="Câmp">{name}</td>
       <td role="cell" data-label={formatDate(before.edition)}>
-        {field ? <FieldValue field={field} company={row.previous} /> : row.previous ? 'Prezentă' : 'Absentă'}
+        {field ? <FieldValue field={field} company={row.previous} /> : row.previous ? 'Da' : 'Nu'}
       </td>
       <td role="cell" data-label={formatDate(after.edition)}>
-        {field ? <FieldValue field={field} company={row.current} /> : row.current ? 'Prezentă' : 'Absentă'}
+        {field ? <FieldValue field={field} company={row.current} /> : row.current ? 'Da' : 'Nu'}
       </td>
     </tr>)}
   </tbody>;
@@ -103,6 +103,7 @@ export function Changelog({ editions, current, query }: { editions: Edition[]; c
           {first && rows.length === 0 && <Notice state="empty" title="Nicio schimbare în selecție" />}
           {rows.length > 0 && <section className="panel changelog-results">
             <h2>Schimbări în registru</h2>
+            <p className="muted">{changeLabels.removed} = firma nu mai apare în exportul ONRC. Motivul (radiere, dizolvare, lichidare) nu este inclus în fișierul sursă OD_FIRME.CSV; se verifică pe site-ul ONRC.</p>
             <table className="comparison changelog-table" role="table" aria-label="Schimbări în registru">
               <thead role="rowgroup"><tr role="row">
                 {['Firmă', 'Schimbare', 'Câmp', formatDate(before.edition), formatDate(after.edition)].map(label =>
