@@ -56,6 +56,7 @@ and mapping metadata. Revision `0006_saved_views` adds saved view kinds and JSON
 filters pinned to a published version by foreign key. Revision `0007_company_visits`
 adds private history keyed by operator and EUID. Revision `0008_onrc_source_checks`
 stores one latest result and the last known validators per configured edition.
+Revision `0009_source_check_reason` adds the nullable failure reason.
 [Health contract C-001](CONTRACTS.md#c-001--health-and-api-documentation)
 
 ## M2 ingest and publication

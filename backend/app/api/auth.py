@@ -104,6 +104,7 @@ class SourceCheck(BaseModel):
     edition: str
     checked_at: datetime | None = None
     result: Literal["changed", "unchanged", "error"] | None = None
+    reason: str | None = None
 
 
 class SourceChecks(BaseModel):
@@ -265,11 +266,17 @@ def list_source_checks(request: Request, response: Response):
         with request.app.state.engine.connect() as connection:
             rows = {
                 edition: SourceCheck(
-                    edition=edition, checked_at=checked_at.replace(tzinfo=UTC), result=result
+                    edition=edition,
+                    checked_at=checked_at.replace(tzinfo=UTC),
+                    result=result,
+                    reason=reason,
                 )
-                for edition, checked_at, result in connection.execute(
+                for edition, checked_at, result, reason in connection.execute(
                     select(
-                        source_checks.c.edition, source_checks.c.checked_at, source_checks.c.result
+                        source_checks.c.edition,
+                        source_checks.c.checked_at,
+                        source_checks.c.result,
+                        source_checks.c.reason,
                     )
                 )
             }

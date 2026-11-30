@@ -15,6 +15,16 @@ D-006 aprobă aceste două ediții pentru dezvoltare.
 | [19 octombrie 2026](https://data.gov.ro/dataset/1962670f-acda-41b5-b52c-c430d7a1ef5e/resource/361e52e3-4590-40af-ae0f-8a15089fc927/download/od_firme.csv) | 20 octombrie 2026 | `1962670f-acda-41b5-b52c-c430d7a1ef5e` | `361e52e3-4590-40af-ae0f-8a15089fc927` | 695.782.068 bytes |
 | [4 noiembrie 2026](https://data.gov.ro/dataset/c2c88c9d-4824-45f1-90ec-656f1c0d8785/resource/869eac01-8480-4ac6-a18d-d0f044b0db80/download/od_firme.csv) | 6 noiembrie 2026 | `c2c88c9d-4824-45f1-90ec-656f1c0d8785` | `869eac01-8480-4ac6-a18d-d0f044b0db80` | 696.515.538 bytes |
 
+## Verificarea sursei și limitarea din Azure
+
+Serviciul verifică zilnic fiecare ediție configurată și înregistrează ultima
+verificare. Curatorii văd rezultatul și motivul unei eventuale erori în
+`/despre-date`. Codurile de eroare sunt definite în [C-004](docs/agents/CONTRACTS.md#c-004--operator-sessions-and-api-access).
+
+data.gov.ro nu acceptă conexiuni de la mașina virtuală din Azure. Cererea
+directă de pe mașina virtuală a expirat. Ingestia se face local, iar datele
+publicate ajung în Azure prin [exportul și restaurarea bazei de date](docs/DEPLOY.md#2-dump-and-transfer-from-the-local-machine).
+
 ## Observații din eșantioane
 
 - Au fost parsate primele 100.000 de rânduri din fiecare ediție, folosind

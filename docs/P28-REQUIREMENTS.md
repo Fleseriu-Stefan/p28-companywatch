@@ -64,6 +64,14 @@ is absent. **Unverified** means the required evidence has yet to be collected.
 Prior synthetic verification establishes implementation behavior. The real-data,
 performance and live acceptance rows track their own evidence.
 
+### Known limitation in Azure
+
+data.gov.ro does not accept connections from the Azure VM. The scheduled
+checks record their failure reason, which curators see at `/despre-date`.
+Ingestion runs locally and published data reaches Azure through the
+[documented database dump and restore](DEPLOY.md#2-dump-and-transfer-from-the-local-machine).
+[Q-009](agents/OPEN-QUESTIONS.md#q-009--how-often-should-scheduled-etl-check-for-onrc-updates)
+
 ### ETL, history and performance
 
 | Requirement | Professor category | Existing implementation evidence | Status | Required next work | Verification or test evidence |

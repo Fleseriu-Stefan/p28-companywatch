@@ -24,6 +24,7 @@ source_checks = Table(
     Column("checked_at", DateTime, nullable=False),
     Column("result", String(9), nullable=False),
     Column("validators", JSON, nullable=False),
+    Column("reason", String(32)),
     mysql_engine="InnoDB",
     mysql_charset="utf8mb4",
 )

@@ -301,7 +301,10 @@ try {
   await page.getByText(/Eroare de verificare · data\.gov\.ro nu a răspuns \(conexiune expirată\)/)
     .waitFor({ timeout: 5000 });
   await page.getByText(/Eroare de verificare · data\.gov\.ro a răspuns cu HTTP 503/).waitFor({ timeout: 5000 });
-  await captureSavedViewState('DS-CW-api.curator-errors');
+  const sourceChecks = page.locator('section').filter({
+    has: page.getByRole('heading', { name: 'Verificarea sursei ONRC' }),
+  });
+  await captureSavedViewState('DS-CW-api.curator-errors', sourceChecks);
   await page.getByRole('button', { name: 'Contul meu' }).click();
   const accountDialog = page.getByRole('dialog', { name: 'Contul meu' });
   await accountDialog.getByText('Conectat ca curator@example.test · Curator', { exact: true }).waitFor({ timeout: 5000 });

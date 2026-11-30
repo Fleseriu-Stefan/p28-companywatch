@@ -156,7 +156,8 @@ def test_role_matrix_and_key_lifecycle(engine, auth):
             with engine.begin() as connection:
                 connection.execute(
                     text(
-                        "INSERT INTO onrc_source_checks (edition, checked_at, result, validators, reason) "
+                        "INSERT INTO onrc_source_checks "
+                        "(edition, checked_at, result, validators, reason) "
                         "VALUES ('2026-10-19', '2026-11-29 12:00:00', 'error', JSON_OBJECT(), "
                         "'connect_timeout')"
                     )

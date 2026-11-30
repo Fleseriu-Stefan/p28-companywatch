@@ -105,6 +105,7 @@ def test_daily_results_survive_restart_and_failed_check(engine, caplog):
     source = SOURCES["2026-10-19"]
     now = datetime(2026, 11, 29, 12)
     size = source.size
+    editions = {edition.package_id: edition for edition in SOURCES.values()}
     fail = False
     consulted = []
 
@@ -114,13 +115,15 @@ def test_daily_results_survive_restart_and_failed_check(engine, caplog):
             raise httpx.ConnectTimeout("synthetic timeout")
         if request.method == "HEAD":
             return httpx.Response(200)
+        edition = editions[request.url.params["id"]]
+        resource_size = size if edition == source else edition.size
         return httpx.Response(
             200,
             json={
                 "success": True,
                 "result": {
-                    "id": source.package_id,
-                    "resources": [{"id": source.resource_id, "size": size}],
+                    "id": edition.package_id,
+                    "resources": [{"id": edition.resource_id, "size": resource_size}],
                 },
             },
         )
@@ -160,11 +163,9 @@ def test_daily_results_survive_restart_and_failed_check(engine, caplog):
         warnings = [
             record.args
             for record in caplog.records
-            if record.name == "app.etl.source_check"
-            and record.levelname == "WARNING"
-            and record.args[0] == source.edition
+            if record.name == "app.etl.source_check" and record.levelname == "WARNING"
         ]
-        assert warnings == [(source.edition, "connect_timeout")]
+        assert warnings == [(edition, "connect_timeout") for edition in SOURCES]
         assert "synthetic timeout" not in caplog.text
     finally:
         with engine.begin() as connection:

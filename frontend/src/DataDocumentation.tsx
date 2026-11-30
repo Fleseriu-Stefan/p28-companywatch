@@ -22,7 +22,21 @@ type SourceCheck = {
   edition: string;
   checked_at: string | null;
   result: keyof typeof checkResults | null;
+  reason: string | null;
 };
+
+function sourceCheckReason(reason: string | null) {
+  switch (reason) {
+    case 'connect_timeout': return 'data.gov.ro nu a răspuns (conexiune expirată)';
+    case 'missing_validators': return 'Lipsesc datele necesare pentru a compara sursa';
+    case 'request_error': return 'Cererea către data.gov.ro a eșuat';
+    case 'invalid_source_response': return 'data.gov.ro a trimis un răspuns nevalid';
+    default: {
+      const status = reason?.match(/^http_([0-9]{3})$/);
+      return status ? `data.gov.ro a răspuns cu HTTP ${status[1]}` : null;
+    }
+  }
+}
 
 const checkedAt = new Intl.DateTimeFormat('ro-RO', {
   timeZone: 'Europe/Bucharest', dateStyle: 'short', timeStyle: 'short',
@@ -35,13 +49,17 @@ function SourceChecks() {
     {load.state === 'loading' && <Notice state="loading" title="Se încarcă ultima verificare" />}
     {load.state === 'error' && <Notice state="error" title="Verificările nu s-au încărcat" retry={retry} error={load.error} />}
     {load.state === 'success' && <dl>
-      {load.data.items.map(item => <div key={item.edition}>
-        <dt>Ediția {formatDate(item.edition)}</dt>
-        <dd>
-          <strong>{item.result ? checkResults[item.result] : 'Neverificată'}</strong>
-          {item.checked_at && <> · <time dateTime={item.checked_at}>{checkedAt.format(new Date(item.checked_at))}</time></>}
-        </dd>
-      </div>)}
+      {load.data.items.map(item => {
+        const reason = item.result === 'error' ? sourceCheckReason(item.reason) : null;
+        return <div key={item.edition}>
+          <dt>Ediția {formatDate(item.edition)}</dt>
+          <dd>
+            <strong>{item.result ? checkResults[item.result] : 'Neverificată'}</strong>
+            {reason && <> · {reason}</>}
+            {item.checked_at && <> · <time dateTime={item.checked_at}>{checkedAt.format(new Date(item.checked_at))}</time></>}
+          </dd>
+        </div>;
+      })}
     </dl>}
   </section>;
 }
