@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, comparisonHref, formatDate, numberFormat, safeSource, type Choices, type DiffSummary, type Edition, type Source } from './api';
 
 const icons = {
@@ -9,6 +9,7 @@ const icons = {
   saved: <path d="M6 3h12v18l-6-4-6 4z" />,
   code: <path d="m8 8-4 4 4 4m8-8 4 4-4 4" />,
   theme: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  menu: <path d="M3 6h18M3 12h18M3 18h18" />,
   next: <path d="m9 6 6 6-6 6" />,
   down: <path d="m6 9 6 6 6-6" />,
   place: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2" /></>,
@@ -36,6 +37,54 @@ export function Shell({ screen, children, current, signedIn, query, account }: {
   children: ReactNode; current?: Edition; signedIn: boolean; query: URLSearchParams; account: ReactNode;
 }) {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => {
+    setMenuOpen(false);
+    menuToggle.current?.focus({ preventScroll: true });
+  }, []);
+
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const menu = menuRef.current;
+    const toggle = menuToggle.current;
+    if (!menuOpen || !header || !menu || !toggle) return;
+
+    // Keep the drawer below the sticky header, including the wrapped search row.
+    const positionMenu = () => menu.style.setProperty('--menu-top', `${header.offsetHeight}px`);
+    positionMenu();
+    const observer = new ResizeObserver(positionMenu);
+    observer.observe(header);
+
+    menu.querySelector('a')?.focus({ preventScroll: true });
+    const mobile = window.matchMedia('(max-width: 860px)');
+    function onWidthChange() {
+      if (!mobile.matches) closeMenu();
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeMenu();
+      }
+      if (event.key === 'Tab') {
+        const controls = [toggle, ...menu.querySelectorAll<HTMLAnchorElement>('a[href]')];
+        const index = controls.findIndex(control => control === document.activeElement);
+        const step = event.shiftKey ? -1 : 1;
+        event.preventDefault();
+        controls[(index + step + controls.length) % controls.length].focus();
+      }
+    };
+    mobile.addEventListener('change', onWidthChange);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      observer.disconnect();
+      mobile.removeEventListener('change', onWidthChange);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen, closeMenu]);
+
   function toggleTheme() {
     const theme = dark ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
@@ -44,16 +93,27 @@ export function Shell({ screen, children, current, signedIn, query, account }: {
   }
   return <>
     <a className="skip button" href="#content">Treci la conținut</a>
-    <header id="header"><div className="header-inner">
+    <header id="header" ref={headerRef}><div className="header-inner">
+      <button className="menu-toggle" type="button" ref={menuToggle}
+        aria-label={menuOpen ? 'Închide meniul' : 'Deschide meniul'}
+        aria-expanded={menuOpen} aria-controls="primary-navigation"
+        onClick={() => menuOpen ? closeMenu() : setMenuOpen(true)}>
+        <Icon name="menu" />
+      </button>
       <a className="brand" href="/" aria-label="CompanyWatch, pagina de start">
         <span className="brand-mark" aria-hidden="true" /><span className="brand-name">CompanyWatch</span>
       </a>
       {screen !== 'start' && <SearchForm compact initial={query} />}
       <button className="theme" type="button" onClick={toggleTheme} aria-label="Temă întunecată" aria-pressed={dark}><Icon name="theme" /></button>
       {account}
-    </div></header>
+    </div>
+      {menuOpen && <div className="menu-backdrop" aria-hidden="true" onClick={closeMenu} />}
+    </header>
     <div className="layout">
-      <nav aria-label="Navigare principală">
+      <nav id="primary-navigation" aria-label="Navigare principală" ref={menuRef}
+        data-menu-open={menuOpen || undefined} onClick={event => {
+          if (menuOpen && event.target instanceof Element && event.target.closest('a[href]')) closeMenu();
+        }}>
         <p>Companii</p>
         <NavItem name="Caută firme" symbol="search" href="/" current={screen === 'start' || screen === 'results' || screen === 'company'} />
         {signedIn && <NavItem name="Firme vizitate" symbol="history" href="/vizitate" current={screen === 'company-visits'} />}

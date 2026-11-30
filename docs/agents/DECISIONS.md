@@ -26,6 +26,7 @@
 - D-020 · Draft 2 design for the main ONRC workflow
 - D-021 · Reproducible saved views
 - D-022 · Private company visit history
+- D-023 · Mobile navigation drawer
 
 ### [Onrc schema review](decisions/onrc-schema-review.md)
 - D-019 · Later official ONRC editions and schema review
@@ -203,3 +204,13 @@
 - **Rejected:** Keep the shared sidebar’s „Istoric observat” link or expose an operator’s visits to other users.
 - **Evidence:** The project owner approved D-022, the C-004 amendment and the plan with this visual review adjustment on 2026-11-29. [`docs/agents/DECISIONS.md:191`](https://github.com/Fleseriu-Stefan/p28-companywatch/blob/d28692b8606c312796a4734d181c10ca8d0d3e7e/docs/agents/DECISIONS.md#L191), commit `d28692b`.
 - **Source:** user · confidence high
+
+## D-023 · Mobile navigation drawer
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Amend the narrow-screen navigation in D-020. At the existing `860px` breakpoint and below, the shared sidebar is hidden by default. A three-line button before the logo opens the same navigation as an overlay. Close it from the button, a navigation link, an outside tap or Escape. Use `aria-label="Deschide meniul"` or `aria-label="Închide meniul"`, `aria-expanded` and `aria-controls`. Move focus into the drawer on open and restore it to the button on close. Above the breakpoint, keep the desktop sidebar and layout.
+- **Why:** The stacked navigation pushed company search below the first screen.
+- **Visual review:** Apply the owner's specification and verify the drawer against the existing Draft 2 tokens in Chromium at 360 and 768 px, light and dark. Compare at 1440 px with the pre-change application. The owner approved this review in place of a new Figma round under D-002.
+- **Evidence:** Project owner approved the mobile navigation plan and Chromium review on 2026-11-30. [Design guidance](../design/DESIGN.md#draft-2--registrul-onrc--unitatea-1) · [AI catalog](../../AI_LOG.md#2026-11-30--meniul-de-navigare-pe-mobil).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
