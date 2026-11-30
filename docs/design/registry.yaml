@@ -129,6 +129,7 @@ designs:
     themes: [light, dark]
     review_widths: [360, 768, 1440]
   - id: DS-CW-istoric
+    registry_presence_captures: screens/edition-presence/
     kind: screen
     name: Istoric observat al firmei
     status: approved
@@ -152,6 +153,7 @@ designs:
     themes: [light, dark]
     review_widths: [360, 768, 1440]
   - id: DS-CW-editii
+    registry_presence_captures: screens/edition-presence/
     kind: screen
     name: Comparația edițiilor ONRC
     status: approved

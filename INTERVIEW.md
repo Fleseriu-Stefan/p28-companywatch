@@ -107,9 +107,71 @@ Interviul oferă punctul de plecare pentru planificarea aplicației CompanyWatch
 - **Datele de validare:** un exemplu de societate pentru demonstrație, ales doar din date publice și fără documente confidențiale ale clienților.
 - **Integrarea tehnică:** dacă programul de contabilitate folosit permite import prin API sau doar prin fișiere; răspunsul la Q8 exprimă o preferință, nu confirmă existența integrării.
 
-## 8. Feedback după demonstrația aplicației
+## 8. Feedback după demonstrație
 
-**Stadiu: nu a fost colectat încă feedback pe o versiune demonstrată.**
+- **Persoana:** Fleseriu Cosmin, contabil, utilizatorul intervievat inițial
+- **Data:** 30.11.2026
+- **Durata:** 25 de minute
+- **Mod:** demonstrație pe URL-ul live (https://companywatch-sf.austriaeast.cloudapp.azure.com), pe laptop
+- **Acord:** „imi dau acordul ca notitele sa fie folosite in realizarea proiectului si de a fi contactat de comisie”
+
+Citatele sunt redate exact cum au fost notate în timpul demonstrației. Notele mele sunt marcate cu [Notă].
+
+### 8.1 Demonstrația, pas cu pas
+
+**Prima impresie** (pagina principală, fără explicații)
+- Întrebare: „Ce crezi că face site-ul ăsta?”
+- Răspuns: „site pentru verificat o companie.”
+
+**Căutarea unei firme cunoscute**
+- Întrebare: „Caută o firmă cu care lucrezi sau pe care o știi.”
+- Răspuns: „Nu am gasit dupa nume/cui firma din sibiu dintre cele cu care lucrez.”
+- [Notă] Pe live este încărcat un subset reproductibil de aproximativ 120.000 de firme reale pe ediție, selectate automat după EUID (D-018). Firmele căutate nu fac parte din subset.
+
+**Pagina firmei**
+- Întrebare: „Ce înțelegi de aici? Lipsește ceva ce ai vrea să vezi?”
+- Răspuns: „poti vedea daca o firma a fost adaugata recent sau daca a disparut, si sa vezi datele pe siteul onrc pentru firma.” „Nu am gasit nici o lipsa pe pagina unei firme.”
+
+**Istoricul** (Sentinel One, CUI 50629610, slider-ul „Unde era firma la o anumită dată”)
+- Întrebare: „Ți-ar folosi să vezi unde era sediul unei firme la o anumită dată, de exemplu la data unei facturi?”
+- Răspuns: „M-ar ajuta in cazul in care un client vechi si-a schimbat sediul si eu nu am acest lucru actualizat.”
+
+**Compară ediții** (19.10.2026 → 04.11.2026)
+- Întrebare: „Ți-ar folosi să vezi lunar ce firme au apărut, dispărut sau și-au schimbat sediul?”
+- Răspuns: „Daca sunt in cautare de clienti, m-ar ajuta sa aflu aceste detalii despre firme, chiar si saptamanal ar fi de ajutor, in cazul in care pierd o firma mai mare sa o inlocuiesc cu altele mai mici.”
+
+**Export XLSX**
+- Întrebare: „E ok așa în Excel? Ce ai schimba?”
+- Răspuns: „Mi-ar mai fi fost de ajutor sa vad adresa exacta fiecarei firme.”
+
+### 8.2 Întrebările contabilului
+
+1. „la compara editie [ce] inseamna linia camp si de ce e la fiecare prezent chiar daca firma e disparuta.”
+   - [Notă] Coloana „Câmp” arată ce s-a schimbat. La firmele apărute sau dispărute, câmpul afișat era „Prezență”, cu valorile „Prezentă” / „Absentă”. Eticheta s-a confundat ușor cu starea firmei.
+2. „la o firma care nu mai apare in a doua editie, in loc de disparuta inlocuieste cu radiata, o firma nu poate disparea, se radiaza.”
+   - Răspunsul meu: „este mai bine sa trec in loc de disparuta, «Nu mai apare în registru», deoarece site-ul de pe care am extras informatiile despre firme nu contine motivul pentru care nu mai exista firma (lichidata/radiata)”
+   - Răspunsul contabilului: „Da, este un motiv mai bun decat ca firma a disparut”
+
+### 8.3 Întrebările de final
+
+| Întrebare | Răspuns |
+|---|---|
+| La întrebarea ta din interviu (dacă firma e activă și ce situație are), cât te ajută site-ul? | „Ma ajuta sa gasesc date despre firmele cautate” |
+| Ce ți-a fost greu sau neclar? | „A fost usor sa gasesc firma dupa cui sau dupa denumire si sa vad date despre ea” |
+| Ce ar trebui să facă în plus ca să-l folosești la birou? | „Ar putea fi adaugate datele financiare ale unei firme” |
+| L-ai folosi? Cât de des și pentru ce? | „Da, as putea sa-l folosesc zilnic daca am nevoie sa caut o firma” |
+| De la 1 la 10, cât de util e pentru munca ta? | „nota 8. este destul de util, daca as vedea si datele financiare m-ar scuti de a folosi mai multe site-uri” |
+
+### 8.4 Ce am făcut cu feedback-ul
+
+| Ce a observat | Ce am făcut | Dovadă |
+|---|---|---|
+| Nu a înțeles coloana „Câmp” / valoarea „Prezență” la Compară ediții | Eticheta pentru firmele apărute sau dispărute a fost redenumită în „Firma în registru”, cu valorile „Da” / „Nu”. | [PR #39](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/39), [commit `f9aa521`](https://github.com/Fleseriu-Stefan/p28-companywatch/commit/f9aa521503db92191acc95936346d4ae03543371), [test Chromium](frontend/tests/dashboard.mjs). |
+| „Dispărută” nu e termenul corect, o firmă se radiază | Fișierul sursă OD_FIRME.CSV nu conține motivul. Eticheta a devenit „Nu mai apare în registru”, cu o notă că motivul (radiere, dizolvare, lichidare) nu este inclus în sursă și se verifică pe site-ul ONRC. Contabilul a fost de acord cu formularea (8.2). | [PR #39](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/39), [commit `f9aa521`](https://github.com/Fleseriu-Stefan/p28-companywatch/commit/f9aa521503db92191acc95936346d4ae03543371), [test Chromium](frontend/tests/dashboard.mjs). |
+| Vrea adresa exactă în export | CSV-ul conține strada (`ADR_DEN_STRADA`) și numărul (`ADR_NR_STRADA`). ETL-ul nu le păstrează în proiecția publicată, deci nu apar în export. | [Antetul sursei și proiecția ETL](backend/app/etl/source.py), [D-007](docs/agents/DECISIONS.md#d-007--onrc-parsing-candidate-identity-and-minimal-legal-entity-scope). |
+| Vrea date financiare | Nu sunt în sursa ONRC folosită (D-009). Pas următor: o sursă suplimentară de date financiare. | D-009 |
+| Nu și-a găsit firmele cu care lucrează | Pe live este un subset reproductibil de ~120.000 de firme pe ediție (D-018). Pas următor: încărcarea registrului complet. | D-018 |
+| Vrea să afle dacă firma e activă (întrebarea inițială) | OD_FIRME.CSV nu conține starea firmei. Pas următor: importul fișierului ONRC cu starea firmei, dacă e publicat pe data.gov.ro. | D-009 |
 
 ## 9. Concluzie
 

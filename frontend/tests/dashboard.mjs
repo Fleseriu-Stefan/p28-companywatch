@@ -12,6 +12,7 @@ const browser = await chromium.launch({ executablePath: await bundled.executable
 const oldId = '00000000-0000-0000-0000-000000000001';
 const newId = '00000000-0000-0000-0000-000000000002';
 const euid = 'ROONRC.J01/1/2020';
+const removedEuid = 'ROONRC.J01/30/2020';
 const oldDate = '2026-10-19';
 const newDate = '2026-11-04';
 const source = { url: 'https://example.test/onrc', license: 'CC BY 4.0' };
@@ -157,8 +158,8 @@ try {
     const modified = { euid, change_type: 'modified', previous, current: row, changed_fields: ['county', 'locality'] };
     const added = { euid: 'ROONRC.J01/20/2020', change_type: 'added', previous: null,
       current: { ...row, euid: 'ROONRC.J01/20/2020', name: 'Firma apărută' }, changed_fields: [] };
-    const removed = { euid: 'ROONRC.J01/30/2020', change_type: 'removed', current: null,
-      previous: { ...previous, euid: 'ROONRC.J01/30/2020', name: 'Firma dispărută' }, changed_fields: [] };
+    const removed = { euid: removedEuid, change_type: 'removed', current: null,
+      previous: { ...previous, euid: removedEuid, name: 'Firma dispărută' }, changed_fields: [] };
     const response = {
       '/versions': { items: state === 'empty' ? [] : editions },
       '/aggregates': { by_county: [
@@ -175,7 +176,8 @@ try {
         items: cursor ? [{ ...row, euid: 'ROONRC.J01/7/2020', name: 'A doua firmă sintetică' }] : rows,
       },
       [`/versions/${oldId}/diff/${newId}`]: {
-        items: diffFilter === 'changed' ? (cursor ? [removed] : [modified, added])
+        items: url.searchParams.get('euid') === removedEuid ? [removed]
+          : diffFilter === 'changed' ? (cursor ? [removed] : [modified, added])
           : diffFilter === 'removed' ? [removed] : diffFilter === 'added' ? [added] : [modified],
         next_cursor: diffFilter === 'changed' && !cursor ? 'diff-test-cursor' : null,
       },
@@ -188,6 +190,9 @@ try {
         ...(state === 'long-text' ? [{ slug: 'a'.repeat(64), kind: 'analysis', edition: newDate,
           created_at: '2026-11-29T00:00:00Z' }] : []),
       ] },
+      [`/companies/${encodeURIComponent(removedEuid)}`]: requestedDate === oldDate
+        ? { status: 'present', version_id: oldId, source, valid_from: oldDate, valid_to: newDate, company: removed.previous }
+        : { status: 'absent', version_id: newId, source },
       [`/companies/${encodeURIComponent(euid)}`]: state === 'empty' || (requestedDate && requestedDate < oldDate)
         ? { status: 'unavailable' }
         : requestedDate && requestedDate < newDate
@@ -339,6 +344,33 @@ try {
   await page.getByRole('link', { name: 'Firma dispărută', exact: true }).waitFor();
   assert(requests.some(url => url.pathname.endsWith(`/versions/${oldId}/diff/${newId}`)
     && url.searchParams.get('change_type') === 'changed' && url.searchParams.get('cursor') === 'diff-test-cursor'));
+  const addedRow = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Firma apărută', exact: true }) });
+  const removedRow = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'Firma dispărută', exact: true }) });
+  assert.deepEqual(await addedRow.getByRole('cell').allTextContents(), ['Apărută', 'Firma în registru', 'Nu', 'Da']);
+  const removedLabel = 'Nu mai apare în registru';
+  assert.deepEqual(await removedRow.getByRole('cell').allTextContents(), [removedLabel, 'Firma în registru', 'Da', 'Nu']);
+  const comparisonNote = page.getByText(
+    'Nu mai apare în registru = firma nu mai apare în exportul ONRC. Motivul (radiere, dizolvare, lichidare) nu este inclus în fișierul sursă OD_FIRME.CSV; se verifică pe site-ul ONRC.',
+    { exact: true },
+  );
+  const changes = page.getByRole('table', { name: 'Schimbări în registru' });
+  assert(await comparisonNote.isVisible());
+  assert((await comparisonNote.boundingBox()).y < (await changes.boundingBox()).y);
+  await captureSavedViewState('DS-CW-editii.registry-presence');
+  await page.getByRole('link', { name: removedLabel, exact: true }).click();
+  await page.getByRole('link', { name: 'Firma dispărută', exact: true }).waitFor();
+  assert(requests.some(url => url.pathname.endsWith(`/versions/${oldId}/diff/${newId}`)
+    && url.searchParams.get('change_type') === 'removed'));
+  await page.getByRole('link', { name: 'Firma dispărută', exact: true }).click();
+  await page.getByLabel('Ediția curentă').selectOption(newId);
+  await page.getByLabel('Ediția anterioară').selectOption(oldId);
+  const profilePresence = page.getByRole('row').filter({ has: page.getByRole('rowheader', { name: 'Firma în registru' }) });
+  await profilePresence.waitFor({ timeout: 5000 });
+  assert.deepEqual(await profilePresence.getByRole('cell').allTextContents(), ['Da', 'Nu']);
+  assert(await page.getByText(removedLabel, { exact: true }).isVisible());
+  await captureSavedViewState('DS-CW-istoric.registry-presence');
+  await page.getByRole('link', { name: 'Compară ediții', exact: true }).click();
+  await page.getByRole('heading', { name: 'Compară ediții' }).waitFor();
   await page.locator('select[name="from"]').selectOption(newId);
   await page.getByRole('button', { name: 'Compară', exact: true }).click();
   await page.getByText('Alege ediții în ordine cronologică', { exact: true }).waitFor();
