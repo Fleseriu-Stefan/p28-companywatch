@@ -1,43 +1,236 @@
 # AI log
 
+## 2026-11-30 · Scriptul de deploy Azure versionat (PR #35)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Versionarea scriptului aprobat pentru deployment. Scopul este rezumat din PR.
+
+Ce am primit: Scriptul cere SHA-ul ca prim argument. PR-ul consemnează verificarea sintaxei, a argumentului obligatoriu și comparația cu scriptul folosit pe VM.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #35](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/35), commit `dd17975`.
+
+## 2026-11-30 · Motivele eșecurilor la verificarea ONRC (PR #34)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Afișarea motivelor pentru verificările eșuate către curatori. Scopul este rezumat din PR.
+
+Ce am primit: Motivul este persistat și tradus în Despre date. PR-ul documentează timeout-urile din Azure și transportul datelor publicate prin dump și restaurare.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #34](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/34), commit `f17ca5e`.
+
+## 2026-11-30 · Identitatea afișată în Contul meu (PR #33)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Afișarea adresei de e-mail și a rolului operatorului autentificat. Scopul este rezumat din PR.
+
+Ce am primit: Dialogul folosește informațiile deja primite la autentificare. Testul de browser acoperă curatorul și sesiunea existentă a administratorului.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #33](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/33), commit `981933b`.
+
+## 2026-11-29 · Lungimea minimă a parolei inițiale (PR #32)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Ridicarea pragului pentru parolele inițiale la 12 caractere. Scopul este rezumat din PR.
+
+Ce am primit: Pragul este aplicat la crearea curatorului și la inițializarea administratorului. Testele verifică pragul și autentificarea cu o parolă scurtă existentă.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #32](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/32), commit `c5afa46`.
+
+## 2026-11-29 · Verificarea zilnică a surselor ONRC (PR #31)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Verificarea zilnică a edițiilor configurate. Scopul este rezumat din PR.
+
+Ce am primit: Serviciul Compose verifică metadatele catalogului și antetele sursei, persistă rezultatul și îl afișează curatorilor. Testele verifică validatorii și cadența după repornire.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #31](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/31), commit `7b1417c`.
+
+## 2026-11-29 · Documentația publică a datelor (PR #30)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): O pagină publică pentru proveniența, schema și acoperirea datelor. Scopul este rezumat din PR.
+
+Ce am primit: Pagina Despre date prezintă atribuirea ONRC, licența, edițiile, intervalul observat și dicționarul. Testul verifică navigarea.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #30](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/30), commit `1e6553b`.
+
+## 2026-11-29 · Istoric privat al firmelor vizitate (PR #29)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Un istoric privat pentru curatori și administratori. Scopul este rezumat din PR.
+
+Ce am primit: Până la 50 de EUID-uri distincte per operator, înregistrare la deschiderea profilului și ștergere proprie. Testele acoperă izolarea, ordinea și limita.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #29](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/29), commit `af60dc7`.
+
+## 2026-11-29 · Formatarea registrului XLSX (PR #28)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Formatarea foilor Excel pentru exporturile registrului. Scopul este rezumat din PR.
+
+Ce am primit: Antete românești îngroșate și fixate, lățimi pe câmp și date Excel în format zi/lună/an. Testul verifică și paritatea selecției cu CSV.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #28](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/28), commit `12d8564`.
+
+## 2026-11-29 · Export XLSX al căutării (PR #27)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Exportul XLSX pentru aceeași selecție folosită de CSV. Scopul este rezumat din PR.
+
+Ce am primit: Registru Excel scris incremental, date native și text literal, descărcat în blocuri. Testele verifică ordinea, datele, selecția goală și ETag.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #27](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/27), commit `d2f3769`.
+
+## 2026-11-29 · Eliminarea exportului din profil (PR #26)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Eliminarea controalelor CSV și XLSX din profilul firmei. Scopul este rezumat din PR.
+
+Ce am primit: Testul de browser verifică absența controalelor și continuă prin comparația și istoricul profilului.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #26](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/26), commit `813281e`.
+
+## 2026-11-29 · Încărcarea filtrelor de modificări (PR #25)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Afișarea stării de încărcare și reducerea recalculării sumarului. Scopul este rezumat din PR.
+
+Ce am primit: Controale dezactivate în timpul încărcării și cache pentru perechea publicată. Testele verifică revalidarea ETag și schimbarea perechii după publicare.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #25](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/25), commit `6651954`.
+
+## 2026-11-29 · Lista publică de vizualizări salvate (PR #24)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Listarea publică a căutărilor și analizelor salvate. Scopul este rezumat din PR.
+
+Ce am primit: Pagina afișează linkurile stabile, tipul, ediția și data creării. Testele verifică navigarea la tastatură și citirile condiționale.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #24](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/24), commit `eacf71c`.
+
+## 2026-11-29 · Export CSV al căutării (PR #23)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Exportul tuturor rezultatelor căutării, păstrând selecția activă. Scopul este rezumat din PR.
+
+Ce am primit: Export incremental UTF-8 cu BOM, neutralizarea prefixelor de formule și verificări pentru ordine, filtre și ediție.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #23](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/23), commit `c832283`.
+
+## 2026-11-29 · Analiză ONRC partajabilă (PR #22)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Adăugarea unui grafic interactiv, filtrabil și reproductibil. Scopul este rezumat din PR.
+
+Ce am primit: Grafic cu număr de firme pe județ sau formă juridică, ediție fixată și redeschidere anonimă a configurației salvate.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #22](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/22), commit `c93414f`.
+
+## 2026-11-29 · Jurnal de modificări între ediții (PR #21)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Compararea edițiilor publicate din dashboard, cu detalii pe câmp. Scopul este rezumat din PR.
+
+Ce am primit: Pagina Compară ediții, paginare cu cursor și legături de pe pagina principală. Testele verifică navigarea și respingerea edițiilor date în ordine greșită.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #21](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/21), commit `25dfa5d`.
+
+## 2026-11-29 · Căutări salvate cu link public (PR #20)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Salvarea unei căutări cu ediția exactă și redeschiderea ei printr-un link public. Scopul este rezumat din PR.
+
+Ce am primit: Sesiunea de operator autorizează salvarea. Testele verifică refuzul scrierilor anonime, păstrarea ediției după o publicare și restaurarea filtrelor.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #20](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/20), commit `1af0731`.
+
+## 2026-11-29 · Corectarea intervalelor istorice observate (PR #19)
+
+Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.
+
+Ce am cerut (pe scurt): Returnarea intervalului complet de valabilitate observată. Scopul este rezumat din PR.
+
+Ce am primit: Interogare MySQL cu funcții fereastră și afișarea intervalelor deschise. Testele urmăresc ediții neschimbate, modificări, dispariții și reapariții.
+
+Ce am făcut cu ea: Schimbarea a intrat în `main` prin [PR #19](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/19), commit `e9cf66f`.
+
 ## 2026-11-28 · Public ONRC visitor API
 
-- **Tool** — Codex.
-- **What I asked** — Plan and build the public published-data API with observed history, diffs, aggregates, stable pagination and conditional reads. Add and verify company search indexes, then redeploy after green CI.
-- **What I got** — Five visitor routes, Pydantic OpenAPI schemas, C-003, an Alembic index migration, and tests covering accent-insensitive name search, observed states and pinned versus latest ETags. [Public API contract](docs/agents/CONTRACTS.md#c-003--public-onrc-visitor-api).
-- **Local evidence** — On the real local snapshots, EXPLAIN selected the new indexes for CUI and county/locality. Accent-insensitive name search and the name/date sorts used a version range and filesort. The index migration preserved both published counts and the current pointer.
-- **What I did with it** — Approved the contract choices, company indexes, current-edition lookups without a date, and 50-row default and 200-row maximum page sizes.
+Unealta: Codex (comanda sau promptul exact nu este consemnat).
+
+Ce am cerut (pe scurt): Plan and build the public published-data API with observed history, diffs, aggregates, stable pagination and conditional reads. Add and verify company search indexes, then redeploy after green CI.
+
+Ce am primit: Five visitor routes, Pydantic OpenAPI schemas, C-003, an Alembic index migration, and tests covering accent-insensitive name search, observed states and pinned versus latest ETags. [Public API contract](docs/agents/CONTRACTS.md#c-003--public-onrc-visitor-api).
+
+On the real local snapshots, EXPLAIN selected the new indexes for CUI and county/locality. Accent-insensitive name search and the name/date sorts used a version range and filesort. The index migration preserved both published counts and the current pointer.
+
+Ce am făcut cu ea: Approved the contract choices, company indexes, current-edition lookups without a date, and 50-row default and 200-row maximum page sizes.
 
 ## 2026-11-28 · Minimal Azure production deployment
 
-- **Tool** — Codex.
-- **What I asked** — Deploy the published local database and FastAPI behind Caddy on Azure after the PR passes CI and merges. Rehearse restore once locally and verify HTTPS and data persistence after recreating containers.
-- **What I got** — A production Compose stack, a private credential template, and commands for installation, backup, restore, update, and verification. [Deployment procedure](docs/DEPLOY.md).
-- **Verification** — The full Docker suite passed. One isolated restore reproduced 120,000 October rows, 120,163 November rows, and the November publication pointer. The rehearsal project was removed.
-- **What I did with it** — Approved the Azure target in D-017, the answers to Q-005 and Q-007, and generation of credentials in the VM's private mode-600 `.env.production`.
+Unealta: Codex (comanda sau promptul exact nu este consemnat).
+
+Ce am cerut (pe scurt): Deploy the published local database and FastAPI behind Caddy on Azure after the PR passes CI and merges. Rehearse restore once locally and verify HTTPS and data persistence after recreating containers.
+
+Ce am primit: A production Compose stack, a private credential template, and commands for installation, backup, restore, update, and verification. [Deployment procedure](docs/DEPLOY.md).
+
+The full Docker suite passed. One isolated restore reproduced 120,000 October rows, 120,163 November rows, and the November publication pointer. The rehearsal project was removed.
+
+Ce am făcut cu ea: Approved the Azure target in D-017, the answers to Q-005 and Q-007, and generation of credentials in the VM's private mode-600 `.env.production`.
 
 ## 2026-11-28 · D-018 Step B local publication and benchmark
 
-- **Tool** — Codex.
-- **What I asked** — Calibrate and ingest both real ONRC editions locally, present their quality reports, and wait for approval. After approval, publish October before November and run the Q-010 benchmark.
-- **What I got** — The same source-bound calibration was applied to both editions. The local volume holds 120,000 accepted October EUIDs and 120,163 accepted November EUIDs. The repository calibration evidence contains counts and the threshold. The complete SQL diff met the 30-second target in all three measured runs.
-- **What I did with it** — Approved both reports for publication. October was published first, and November is current. The aggregate quality evidence and reproducible benchmark were prepared for review. [Data and quality](DATA.md) · [Benchmark](docs/M2.1-BENCHMARK.md#rezultate-q-010--2026-10-19--2026-11-04).
+Unealta: Codex (comanda sau promptul exact nu este consemnat).
+
+Ce am cerut (pe scurt): Calibrate and ingest both real ONRC editions locally, present their quality reports, and wait for approval. After approval, publish October before November and run the Q-010 benchmark.
+
+Ce am primit: The same source-bound calibration was applied to both editions. The local volume holds 120,000 accepted October EUIDs and 120,163 accepted November EUIDs. The repository calibration evidence contains counts and the threshold. The complete SQL diff met the 30-second target in all three measured runs.
+
+Ce am făcut cu ea: Approved both reports for publication. October was published first, and November is current. The aggregate quality evidence and reproducible benchmark were prepared for review. [Data and quality](DATA.md) · [Benchmark](docs/M2.1-BENCHMARK.md#rezultate-q-010--2026-10-19--2026-11-04).
 
 ## 2026-11-28 · D-018 Step A implementation
 
-- **Tool** — Codex.
-- **What I asked** — Implement Step A of the approved D-018 plan: calibrate one reproducible EUID threshold, apply it before staging, retain duplicate detection across classifications, and report out-of-subset rows separately.
-- **What I got** — The `calibrate` command, source-bound calibration and subset ingestion with a 110,000 accepted-EUID minimum per edition, plus synthetic tests and updated ETL documentation.
-- **What I did with it** — Approved D-018 and the C-002 amendment. Step A shipped in `6f2a26a` through [PR #11](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/11), which merged as `e7ac097` after CI passed. Real calibration and ingestion were reserved for Step B.
+Unealta: Codex (comanda sau promptul exact nu este consemnat).
+
+Ce am cerut (pe scurt): Implement Step A of the approved D-018 plan: calibrate one reproducible EUID threshold, apply it before staging, retain duplicate detection across classifications, and report out-of-subset rows separately.
+
+Ce am primit: The `calibrate` command, source-bound calibration and subset ingestion with a 110,000 accepted-EUID minimum per edition, plus synthetic tests and updated ETL documentation.
+
+Ce am făcut cu ea: Approved D-018 and the C-002 amendment. Step A shipped in `6f2a26a` through [PR #11](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/11), which merged as `e7ac097` after CI passed. Real calibration and ingestion were reserved for Step B.
 
 ## 2026-11-28 · Delivery mode approval and CI
 
-- **Tool (Codex, prompt)** — Codex. “Approve both proposals: D-016 (CI on every push and on pull requests, supersedes D-004) and D-017 (temporary delivery authorization through Dec 3).”
-- **What I asked** — Close M2.3C, defer Q-013 and Q-014, record the temporary delivery authorization, enable CI on every push and on pull requests, and correct the design and log references. Commit the changes on `chore/delivery-mode`, open a PR to `main`, and merge when CI is green.
-- **What I got** — The delivery rules, CI trigger, ledger and documentation updates, plus verification with the ledger checker and isolated Docker suite.
-- **What I did with it** — Approved D-016 and D-017 and authorized the delivery PR and its merge after green CI.
+Unealta: Codex (prompt liber). “Approve both proposals: D-016 (CI on every push and on pull requests, supersedes D-004) and D-017 (temporary delivery authorization through Dec 3).”
+
+Ce am cerut (pe scurt): Close M2.3C, defer Q-013 and Q-014, record the temporary delivery authorization, enable CI on every push and on pull requests, and correct the design and log references. Commit the changes on `chore/delivery-mode`, open a PR to `main`, and merge when CI is green.
+
+Ce am primit: The delivery rules, CI trigger, ledger and documentation updates, plus verification with the ledger checker and isolated Docker suite.
+
+Ce am făcut cu ea: Approved D-016 and D-017 and authorized the delivery PR and its merge after green CI.
 
 ## 2026-11-27 · M2.3C Gate 2 checkpoint and owner deferral
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Revizuirea rezultatelor A1 și stabilirea pașilor următori.
+
+Ce am primit:
 
 The owner accepted eight valid A1 trials, four inconclusive purge
 comparisons, the successful lifecycle smoke test, 46 passing offline
@@ -59,7 +252,15 @@ decision and offline reproduction. The [sanitized evidence](docs/evidence/m2-3c-
 reproduces the original classifications and preserves the eight trial
 measurements and smoke outcome in the repository.
 
+Ce am făcut cu ea: Am acceptat dovezile disponibile și am amânat A2 și etapa B.
+
 ## 2026-11-27 · M2.3C Gate 2 full A1 synthetic pilot
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): O singură campanie A1 nouă pe date sintetice.
+
+Ce am primit:
 
 The owner authorized one fresh A1 campaign. The reviewed Python checksums,
 approved nine-file scope, empty index, historical evidence, and live main
@@ -121,7 +322,15 @@ This single pilot pair per scenario does not justify a seek cursor. A2,
 Stage B and real-data validation were not started. Q-005, Q-013 and Q-014
 remain investigating, and PATTERN-003 remains candidate-only.
 
+Ce am făcut cu ea: Am consemnat rezultatele și comparațiile neconcludente.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 minimal lifecycle smoke passed
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): O singură verificare minimă a ciclului de viață.
+
+Ce am primit:
 
 The one approved lifecycle smoke command ran once from the repository
 root and exited 0:
@@ -160,7 +369,15 @@ the minimal lifecycle. The full A1 pilot, A2 and Stage B were not run.
 Q-005, Q-013 and Q-014 remain investigating, and PATTERN-003 remains
 candidate-only.
 
+Ce am făcut cu ea: Am consemnat ieșirea cu succes a verificării.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 second cleanup marker resolution
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Rezolvarea celui de-al doilea marcaj de curățare și o verificare minimă după preflight.
+
+Ce am primit:
 
 The owner explicitly approved resolving the marker for
 `companywatch-check-3ee798bc53e5d107` and running one minimal lifecycle smoke
@@ -177,7 +394,15 @@ their original hashes. Only the approved marker was renamed in place to
 No unresolved marker remained. Read-only preflight passed with runner init
 and the declared Compose limits verified, without creating resources.
 
+Ce am făcut cu ea: Am consemnat rezolvarea marcajului și condițiile rulării.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 independent exit verification
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Compararea independentă a codurilor de ieșire din Docker inspect și Docker wait.
+
+Ce am primit:
 
 The owner approved a test-first correction in the shared launcher after the
 smoke review found that the second ownership check read Docker inspect state
@@ -208,7 +433,15 @@ The current cleanup marker and both failed-pilot evidence sets were preserved.
 No containers were created or started. A2, Stage B and all ledger statuses
 remain unchanged. The smoke test awaits explicit approval.
 
+Ce am făcut cu ea: Am folosit regresiile offline pentru a verifica corecția.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 runner lifecycle correction
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Corectarea ciclului de viață al runnerului după recuperare.
+
+Ce am primit:
 
 The owner approved a test-first correction after recovery of the second
 disposable project. The eight new offline tests produced seven behavioral
@@ -244,7 +477,15 @@ cleanup-block marker is unchanged. No containers were created or started.
 A2 and Stage B remain pending. Q-005, Q-013 and Q-014 remain investigating,
 and PATTERN-003 remains candidate-only.
 
+Ce am făcut cu ea: Am folosit regresiile offline pentru a verifica corecția lansatorului.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 recovery step 3
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Eliminarea resurselor celui de-al doilea proiect temporar după verificarea proprietății.
+
+Ce am primit:
 
 The owner approved removal of only the two containers, network and volume
 of `companywatch-check-3ee798bc53e5d107`. Assertion-enabled read-only
@@ -272,7 +513,15 @@ original hashes. The marker remains in place. No containers were started
 and the pilot was not retried. The trial remains invalid. The runner
 lifecycle correction awaits explicit owner approval.
 
+Ce am făcut cu ea: Am eliminat doar containerele, rețeaua și volumul aprobate.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 recovery step 2
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Oprirea runnerului inactiv din proiectul temporar.
+
+Ce am primit:
 
 The owner approved stopping only the idle disposable runner
 `5cc6d156a3a5c08c0d2a7d8065cfb7bcd060863631da9663d59b347506972d7f`
@@ -291,7 +540,15 @@ The result JSON, Compose override and cleanup-block marker were
 preserved. Recovery step 3 awaits explicit owner approval. The trial
 remains invalid.
 
+Ce am făcut cu ea: Am oprit runnerul verificat înainte de pasul de curățare.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 recovery step 1
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Oprirea controlată a containerului MySQL temporar.
+
+Ce am primit:
 
 The owner approved graceful shutdown of only the disposable MySQL container
 `cf1b921df5f7ac27f2569446c6996ce7df5e5a6e630fd7f8d080a29e9a167df0`
@@ -311,7 +568,15 @@ containers, network or volume were removed. The original result JSON,
 Compose override and cleanup-block marker retain their hashes. Recovery
 step 2 awaits explicit owner approval. The original trial remains invalid.
 
+Ce am făcut cu ea: Am oprit doar containerul confirmat ca aparținând proiectului temporar.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 fresh pilot stopped during teardown
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): O singură rulare nouă A1 după rezolvarea marcajului anterior.
+
+Ce am primit:
 
 After resolving the historical marker with owner approval, the reviewed
 checksums and read-only preflight passed. The exact approved pilot command
@@ -352,7 +617,15 @@ A1 remains incomplete and A2 is pending. No cursor recommendation can be
 made. Q-005, Q-013 and Q-014 remain investigating, and PATTERN-003 remains
 candidate-only.
 
+Ce am făcut cu ea: Am consemnat blocarea în timpul curățării primei încercări.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 cleanup marker resolution
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Arhivarea marcajului rezolvat și preflight pentru o nouă rulare A1.
+
+Ce am primit:
 
 The owner explicitly authorized archiving the cleanup marker for the recovered
 project `companywatch-check-61a1f16583e15c03` and running one fresh A1 pilot
@@ -365,7 +638,15 @@ original evidence directory without overwriting a destination. Its SHA-256
 remained `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`.
 No other cleanup marker was changed. No unresolved marker remained before preflight.
 
+Ce am făcut cu ea: Am consemnat verificarea inventarului și condițiile pentru pilot.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 Docker SizeRw regression fix
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Corectarea compatibilității inspecției Docker cu răspunsurile fără SizeRw.
+
+Ce am primit:
 
 The owner approved a test-first correction limited to Docker inspection in
 the pilot launcher. Before changing it, four offline regressions produced
@@ -393,7 +674,15 @@ override and cleanup-block marker retain their original hashes. A1 awaits
 explicit marker resolution and a fresh pilot approval. Q-005, Q-013 and
 Q-014 remain investigating, and PATTERN-003 remains candidate-only.
 
+Ce am făcut cu ea: Am verificat corecția prin testele de regresie offline.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 disposable project recovery
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Curățarea celor patru resurse aprobate ale proiectului temporar.
+
+Ce am primit:
 
 After the read-only recovery assessment, the owner approved removing only the
 four resources of `companywatch-check-61a1f16583e15c03`. Immediately before
@@ -421,7 +710,15 @@ cleanup-block marker matched their earlier SHA-256 digests. The marker remains
 in place. No containers were started and the pilot was not rerun. The
 `.SizeRw` regression fix awaits owner approval.
 
+Ce am făcut cu ea: Am eliminat numai resursele confirmate după verificarea metadatelor.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 pilot stopped during startup
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): O campanie sintetică de opt încercări, cu preflight.
+
+Ce am primit:
 
 The owner authorized one eight-trial synthetic campaign. The three reviewed
 Python checksums, nine-file inventory, empty index, live main baseline
@@ -455,7 +752,15 @@ not retried. A2 remains pending a valid A1 pilot. Any change to the runner
 or action on the retained resources requires separate owner approval.
 Q-005, Q-013 and Q-014 remain investigating. PATTERN-003 remains candidate-only.
 
+Ce am făcut cu ea: Am consemnat blocarea la pornire și starea proiectului temporar.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 audit remediation
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Cinci corecții ale runnerului înaintea pilotului.
+
+Ce am primit:
 
 The owner approved five corrections before pilot execution. Six behavioral
 regressions ran against the audited runner before any implementation changes.
@@ -501,7 +806,15 @@ execution approval. Q-005, Q-013 and Q-014 remain investigating, PATTERN-003
 remains candidate-only, and the approved ledger confirmations are preserved.
 [A1 protocol](docs/M2-ETL.md#gate-2-a1--pilot-sintetic)
 
+Ce am făcut cu ea: Am folosit regresiile pentru a demonstra defectele și a verifica remedierea.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 monitored-budget checkpoint
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Înlocuirea limitei fizice cu un buget monitorizat pentru pilot.
+
+Ce am primit:
 
 The owner approved replacing the physical quota requirement with a monitored
 4 GiB operational budget and an early abort at 2 GiB. The earlier preflight
@@ -528,7 +841,15 @@ A1 is waiting for explicit pilot execution approval. A2 and Stage B
 remain pending.
 [Gate 2 A1 protocol](docs/M2-ETL.md#gate-2-a1--pilot-sintetic)
 
+Ce am făcut cu ea: Am aprobat bugetul operațional de 4 GiB și oprirea anticipată la 2 GiB.
+
 ## 2026-11-27 · M2.3C Gate 2 A1 preflight
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Preflight pentru etapa A în două puncte de control.
+
+Ce am primit:
 
 The owner approved Stage A in two checkpoints. A1 covers test-only
 instrumentation, safety validation, and eight 25,001-row pilot trials.
@@ -557,7 +878,15 @@ Q-010 confirms the approved real benchmark protocol only.
 [Docker writable-layer limit](https://docs.docker.com/reference/cli/docker/container/run/#storage-opt)
 · [Docker volume behavior](https://docs.docker.com/engine/storage/volumes/#how-mounting-block-devices-works)
 
+Ce am făcut cu ea: Am autorizat A1 și am condiționat A2 de evaluarea dovezilor.
+
 ## 2026-11-27 · PR #8 Section G remediation
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Remedierea observațiilor din revizuirea PR #8.
+
+Ce am primit:
 
 The owner accepted all three specialist passes for PR #8 at
 `345f2962b1a380da5d4c238ecf33d8bbcb5c886e` against
@@ -592,7 +921,15 @@ Read-only metadata checks confirmed both protected volume ownership labels.
 The full local suite was skipped for this test and documentation change.
 The complete CI workflow must pass on the remediation head after push.
 
+Ce am făcut cu ea: Am acceptat cele trei verificări de specialitate consemnate pentru PR #8.
+
 ## 2026-11-26 · M2.3C Gate 1 test-first preparation
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Pregătirea testelor pentru Gate 1 al planului M2.3C.
+
+Ce am primit:
 
 The owner approved the M2.3C plan and authorized Gate 1 only. After a fetch
 and fast-forward-only pull, local main, its tracking ref, and the live remote
@@ -711,7 +1048,15 @@ remain investigating and PATTERN-003 remains a candidate. Gates 2–4,
 October-scale synthetic validation, and real SQL diff performance remain pending.
 [ETL lifecycle documentation](docs/M2-ETL.md#m23c--finalizare-și-curățare-la-eșec)
 
+Ce am făcut cu ea: Am autorizat Gate 1 și am păstrat rezultatele RED și BUILD în această intrare.
+
 ## 2026-11-25 · PR #7 Section G specialist review and remediation
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Revizuirea de specialitate și remedierea PR #7.
+
+Ce am primit:
 
 Three independent specialists reviewed PR #7 at `dd5faac0`. The Security
 Engineer found that Python equality could miss a case-equivalent MySQL
@@ -761,7 +1106,15 @@ an unrelated version. Neither optimization is implemented here.
 PATTERN-003 remains candidate-only and real SQL diff performance remains
 unverified.
 
+Ce am făcut cu ea: Am consemnat observațiile despre protecția versiunilor publicate și verificările corecției.
+
 ## 2026-11-25 · M2.3A diagnosis and M2.3B retry cleanup
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Diagnostic izolat pentru întreruperea importului și curățare reluabilă în M2.3B.
+
+Ce am primit:
 
 The owner approved the isolated diagnosis, then approved M2.3B separately.
 The October retry lost its connection in `prepare_attempt` after 120,067 ms
@@ -834,7 +1187,15 @@ large ETL operations, and the default two-second read timeout during approval
 and publication remain separate work. Q-005 remains investigating and real
 SQL diff performance remains unverified. [ETL recovery guide](docs/M2-ETL.md).
 
+Ce am făcut cu ea: Am autorizat diagnosticul și apoi, separat, intervenția M2.3B.
+
 ## 2026-11-25 · PR #6 Section G specialist review fix
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Corectarea regresiei de izolare a testelor de integrare din PR #6.
+
+Ce am primit:
 
 The independent Performance Specialist and SEO/GEO Expert found no actionable
 issues in PR #6. The Security Engineer found a P1 integration-test isolation
@@ -879,7 +1240,15 @@ The development and retained benchmark volumes were not selected or modified.
 `python3 docs/agents/tools/ledger-lint.py` returned `✓ ledger ok`, and
 `git diff --check` passed. Q-005 and real-data validation remain open.
 
+Ce am făcut cu ea: Am folosit constatările revizuirii pentru remedierea fixturelor.
+
 ## 2026-11-25 · M2.2 ETL read-timeout reliability build
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Implementarea planului M2.2 pentru timeout la citirea ETL.
+
+Ce am primit:
 
 The owner approved the focused M2.2 plan and explicitly authorized this build,
 but not another ONRC download, real ingestion, approval, publication, diff
@@ -953,7 +1322,15 @@ inspect` confirmed both preserved volume names and project labels. Separate
 no remaining resources in either temporary verification project. `git diff
 --check` and ledger lint passed. No commit, push or merge was made.
 
+Ce am făcut cu ea: Am aprobat implementarea și am păstrat rezultatele verificărilor în această intrare.
+
 ## 2026-11-19 · Lab 1 Section G PR review correction
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Corectarea rândului despre diff SQL din matricea de cerințe.
+
+Ce am primit:
 
 After independent review of PR #5, the owner approved one low-severity
 requirements-matrix correction. The SQL diff row now records the implemented
@@ -961,7 +1338,15 @@ requirements-matrix correction. The SQL diff row now records the implemented
 exposure as future work, and states that real ONRC performance remains
 unverified and gated by Q-005.
 
+Ce am făcut cu ea: Am actualizat matricea după revizuirea PR #5.
+
 ## 2026-11-19 · Lab 1 Section G corrected prototype approval
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Revizuirea prototipului corectat din secțiunea D.
+
+Ce am primit:
 
 The owner personally inspected the corrected Section D prototype in the browser
 and approved the four selected fixes: preserving the unsubmitted search draft
@@ -978,7 +1363,15 @@ D-002, Q-004, Figma references and all 40 reference screenshots remain historica
 references. A Git revision for the corrected prototype can be recorded only after
 an authorized commit; none is asserted here.
 
+Ce am făcut cu ea: Am aprobat corecțiile după inspecția prototipului și am consemnat verificările.
+
 ## 2026-11-19 · Lab 1 Section F benchmark UUID correction
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Validarea ID-urilor de versiune pentru măsurarea diff-ului.
+
+Ce am primit:
 
 The project owner approved the single correction identified in the pre-commit
 audit. The benchmark argument parser now validates both version IDs and passes
@@ -1001,7 +1394,15 @@ two-edition volume test, which was outside this argument-handling correction.
 The real benchmark remains unverified, with validation and publication gated
 by Q-005. This correction was left unstaged for review.
 
+Ce am făcut cu ea: Am verificat corecția înainte de commit și am lăsat schimbarea pentru revizuire.
+
 ## 2026-11-19 · Lab 1 Section F detailed SQL diff
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Implementarea detaliilor diff-ului SQL între două ediții.
+
+Ce am primit:
 
 Built the approved `Pipeline.diff_details()` stream on local branch
 `feat/onrc-diff-details` from `5de33c3`. MySQL classifies the union by binary
@@ -1043,7 +1444,15 @@ gates real validation and publication. Q-010 is answered for the protocol
 only. Real ONRC performance remains unverified.
 [Approved plan](docs/SECTION-E-PLAN.md) · [Reproduction procedure](docs/M2-ETL.md#verificarea-sintetică-de-volum).
 
+Ce am făcut cu ea: Am rulat verificările obișnuite și cazul sintetic separat de 100.001 rânduri per ediție.
+
 ## 2026-11-19 · Lab 1 Section E plan approval
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Aprobarea planului restrâns pentru Pipeline.diff_details().
+
+Ce am primit:
 
 The project owner explicitly approved the bounded `Pipeline.diff_details()`
 implementation plan and every individual Knowledge used verdict. The approval
@@ -1059,7 +1468,15 @@ These conditions are recorded in the approved plan. This session records the
 approval only. Section F requires separate authorization.
 [Approved Section E plan](docs/SECTION-E-PLAN.md).
 
+Ce am făcut cu ea: Am aprobat planul și am consemnat condițiile de verificare înaintea implementării.
+
 ## 2026-11-19 · Lab 1 Section E control decisions
+
+Unealta: Unealta și comanda nu sunt identificate în această consemnare istorică.
+
+Ce am cerut (pe scurt): Rezolvarea celor trei întrebări de control ale secțiunii E.
+
+Ce am primit:
 
 The project owner resolved all three questions from the Section E control review.
 They approved `Pipeline.diff_details()` as the first bounded implementation unit.
@@ -1079,7 +1496,15 @@ The owner reported successful WSL checks with `docker version`,
 has yet to be rerun after Docker recovery.
 [Contract ledger](docs/agents/CONTRACTS.md#c-002--etl-snapshots-and-publication-boundary) · [Benchmark protocol](docs/M2.1-BENCHMARK.md#protocol-aprobat-pentru-diff-ul-sql-pe-date-reale).
 
+Ce am făcut cu ea: Am aprobat diff-ul detaliat ca primă unitate și am consemnat răspunsurile în registru.
+
 ## 2026-11-19 · Lab 1 Section D design approval
+
+Unealta: Codex (comanda sau promptul exact nu este consemnat)
+
+Ce am cerut (pe scurt): Verificarea echivalenței Draft 1 între Figma și prototipul HTML.
+
+Ce am primit:
 
 The project owner personally reviewed CompanyWatch Draft 1 in Figma and in the
 HTML mockup, confirmed their visual equivalence, and explicitly approved all nine
@@ -1088,7 +1513,15 @@ screens under D-002. Codex recorded the approval against mockup revision
 all 40 Figma review frames, and answered Q-004 for the approved design scope.
 [Design approval record](docs/design/DESIGN.md#etapa-d--registrul-onrc).
 
+Ce am făcut cu ea: Am aprobat cele nouă ecrane și am consemnat revizia și cadrele verificate.
+
 ## 2026-11-19 · Lab 1 Section D Draft 1 review
+
+Unealta: Codex (comanda sau promptul exact nu este consemnat)
+
+Ce am cerut (pe scurt): Revizuirea celor nouă ecrane Draft 1 și actualizarea cadrelor de verificare.
+
+Ce am primit:
 
 The project owner selected the existing CompanyWatch Draft 1 with its original
 sidebar and the refined Perspectivă, Stare and Temă controls. Codex verified the
@@ -1102,7 +1535,15 @@ Git whitespace, JavaScript syntax and ledger lint checks passed. The application
 verification suite stopped before its runtime checks because the Docker Desktop
 Linux engine was unavailable.
 
+Ce am făcut cu ea: Am păstrat starea draft în așteptarea confirmării echivalenței.
+
 ## 2026-11-19 · Lab 1 Section C interview and decision audit
+
+Unealta: Codex (comanda sau promptul exact nu este consemnat)
+
+Ce am cerut (pe scurt): Auditarea repo-ului, a interviului și a deciziilor pentru secțiunea C.
+
+Ce am primit:
 
 Codex inspected the CompanyWatch repository read-only, compared the committed
 stakeholder interview with the ledger and checkpoint, and interviewed the project
@@ -1115,3 +1556,5 @@ and D-009 through D-015. See the [requirements matrix and roadmap](docs/P28-REQU
 The read-only audit passed ledger lint. Runtime tests, the full ONRC import and
 deployment were outside the session. The M1, M2 and M2.1 implementation and the
 [historical interview](INTERVIEW.md) were preserved. Section D was pending approval.
+
+Ce am făcut cu ea: Am confirmat cerințele și am aprobat documentația și deciziile D-009–D-015.
