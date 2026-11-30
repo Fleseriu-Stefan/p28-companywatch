@@ -32,7 +32,7 @@ const companyPath = '/firma/' + encodeURIComponent(euid);
 
 try {
   const page = await browser.newPage({ locale: 'ro-RO', reducedMotion: 'reduce' });
-  async function captureSavedViewState(name) {
+  async function captureSavedViewState(name, locator) {
     if (!captures) return;
     for (const width of [360, 768, 1440]) {
       const directory = resolve(captures, String(width));
@@ -41,7 +41,9 @@ try {
       for (const theme of ['light', 'dark']) {
         await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        await page.screenshot({ path: resolve(directory, `${name}.${theme}.png`), animations: 'disabled', fullPage: name !== 'sign-in' });
+        const path = resolve(directory, `${name}.${theme}.png`);
+        if (locator) await locator.screenshot({ path, animations: 'disabled' });
+        else await page.screenshot({ path, animations: 'disabled', fullPage: name !== 'sign-in' });
       }
     }
   }
@@ -49,6 +51,7 @@ try {
   const requests = [];
   let state = 'success';
   let signedIn = false;
+  let operator = { email: 'curator@example.test', role: 'curator' };
   let saved;
   let savedAnalysis;
   let visits = [];
@@ -114,7 +117,7 @@ try {
       await route.fulfill({ status: 201, json: saved });
     } else {
       assert(path.endsWith('/auth/me') || path.endsWith('/auth/login'), path);
-      await route.fulfill({ json: { role: 'curator' } });
+      await route.fulfill({ json: operator });
     }
   });
   await page.route('**/api/web/v1/**', async route => {
@@ -289,6 +292,9 @@ try {
   await page.getByText('Neschimbată', { exact: true }).waitFor();
   await captureSavedViewState('DS-CW-api.curator');
   await page.getByRole('button', { name: 'Contul meu' }).click();
+  const accountDialog = page.getByRole('dialog', { name: 'Contul meu' });
+  await accountDialog.getByText('Conectat ca curator@example.test · Curator', { exact: true }).waitFor({ timeout: 5000 });
+  await captureSavedViewState('account.curator', accountDialog);
   await page.getByRole('button', { name: 'Deconectează-te' }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   const beforeOpeningSaved = requests.length;
@@ -429,6 +435,15 @@ try {
       await captureSavedViewState(`DS-CW-vizitate.${visitState === 'success' ? 'long-text' : visitState}`);
     }
   }
+  operator = { email: 'admin@example.test', role: 'admin' };
+  signedIn = true;
+  await page.goto(base);
+  await page.getByRole('link', { name: 'Firme vizitate' }).waitFor();
+  await page.getByRole('button', { name: 'Contul meu' }).click();
+  await accountDialog.getByText('Conectat ca admin@example.test · Administrator', { exact: true }).waitFor({ timeout: 5000 });
+  await captureSavedViewState('account.admin', accountDialog);
+  await page.keyboard.press('Escape');
+  await accountDialog.waitFor({ state: 'hidden' });
   signedIn = false;
 
   if (captures) {

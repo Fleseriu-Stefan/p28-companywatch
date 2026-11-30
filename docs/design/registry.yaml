@@ -38,6 +38,8 @@ draft2_review:
       start_results: ../../frontend/src/Registry.tsx
       company_history: ../../frontend/src/CompanyPage.tsx
     saved_search_captures: screens/saved-search-views/
+    account_dialog_captures: screens/account-dialog/
+    account_dialog_screenshot_pattern: "{width}/account.{curator|admin}.{theme}.png"
   screens:
     - id: DS-CW-registru
       screen: start
