@@ -1,5 +1,15 @@
 # AI log
 
+## 2026-12-01 · Feedback după demonstrație și etichetele comparației (PR #39)
+
+Unealta: OpenAI Codex, cu fluxul Graffino de implementare.
+
+Ce am cerut (pe scurt): Clarificarea etichetelor din „Compară ediții”, cu teste înaintea implementării, verificarea câmpurilor de adresă și consemnarea feedback-ului din demonstrație. Am cerut un singur PR și un deploy după verificările CI.
+
+Ce am primit: Comparațiile afișează „Firma în registru” cu „Da” / „Nu” și „Nu mai apare în registru”. Nota de deasupra rezultatelor explică limitele exportului. Testul Chromium a eșuat cu etichetele vechi și a trecut cu cele noi. Verificarea ETL a confirmat că fișierul conține strada și numărul, iar proiecția publicată le exclude.
+
+Ce am făcut cu ea: Am păstrat citatele din demonstrație în secțiunea 8 și am adăugat dovezi în tabelul de feedback. Am consemnat nota 8/10 în SUBMISSION.md și am păstrat statusul PARTIAL, deoarece statutul de activitate și datele financiare lipsesc din sursă. [PR #39](https://github.com/Fleseriu-Stefan/p28-companywatch/pull/39).
+
 ## 2026-11-30 · Meniul de navigare pe mobil
 
 Unealta: OpenAI Codex, cu fluxurile Graffino de planificare și implementare.
