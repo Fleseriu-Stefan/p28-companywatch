@@ -32,7 +32,7 @@ const companyPath = '/firma/' + encodeURIComponent(euid);
 
 try {
   const page = await browser.newPage({ locale: 'ro-RO', reducedMotion: 'reduce' });
-  async function captureSavedViewState(name) {
+  async function captureSavedViewState(name, locator) {
     if (!captures) return;
     for (const width of [360, 768, 1440]) {
       const directory = resolve(captures, String(width));
@@ -41,7 +41,9 @@ try {
       for (const theme of ['light', 'dark']) {
         await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, theme);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-        await page.screenshot({ path: resolve(directory, `${name}.${theme}.png`), animations: 'disabled', fullPage: name !== 'sign-in' });
+        const path = resolve(directory, `${name}.${theme}.png`);
+        if (locator) await locator.screenshot({ path, animations: 'disabled' });
+        else await page.screenshot({ path, animations: 'disabled', fullPage: name !== 'sign-in' });
       }
     }
   }
@@ -292,7 +294,7 @@ try {
   await page.getByRole('button', { name: 'Contul meu' }).click();
   const accountDialog = page.getByRole('dialog', { name: 'Contul meu' });
   await accountDialog.getByText('Conectat ca curator@example.test · Curator', { exact: true }).waitFor({ timeout: 5000 });
-  await captureSavedViewState('account.curator');
+  await captureSavedViewState('account.curator', accountDialog);
   await page.getByRole('button', { name: 'Deconectează-te' }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   const beforeOpeningSaved = requests.length;
@@ -439,7 +441,7 @@ try {
   await page.getByRole('link', { name: 'Firme vizitate' }).waitFor();
   await page.getByRole('button', { name: 'Contul meu' }).click();
   await accountDialog.getByText('Conectat ca admin@example.test · Administrator', { exact: true }).waitFor({ timeout: 5000 });
-  await captureSavedViewState('account.admin');
+  await captureSavedViewState('account.admin', accountDialog);
   await page.keyboard.press('Escape');
   await accountDialog.waitFor({ state: 'hidden' });
   signedIn = false;

@@ -111,6 +111,7 @@ export async function read<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 export type OperatorRole = 'curator' | 'admin';
+export type Operator = { email: string; role: OperatorRole };
 
 export function operatorRequest(path: string, body?: object, options?: RequestInit) {
   return apiResponse('/api/v1' + path, {
