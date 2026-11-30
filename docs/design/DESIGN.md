@@ -473,7 +473,10 @@ pornește după aprobarea capturilor și a cadrelor Figma pentru Draft 2.
   nicio rută. Administrare apare după autentificare pentru curator sau
   administrator. Calitate și Schemă au pictograme distincte, iar Acces este
   vizibil doar administratorului.
-  Pe ecranele înguste, navigarea trece deasupra conținutului. Elementul activ
+  La 860 px și sub, butonul cu trei linii din stânga siglei deschide aceeași
+  navigare peste conținut, conform D-023. Meniul pornește închis. Butonul,
+  alegerea unui link, apăsarea în exterior și Escape închid meniul și readuc
+  focusul la buton. La deschidere, focusul trece pe „Caută firme”. Elementul activ
   folosește `ink-soft`, `ink` și `aria-current="page"`. Antetul include sigla,
   căutarea compactă în Rezultate și Profil, tema și autentificarea sau contul.
   D-022 înlocuiește legătura din laterală cu „Firme vizitate” pentru curatorii

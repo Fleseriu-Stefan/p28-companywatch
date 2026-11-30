@@ -33,6 +33,10 @@ draft2_review:
   implementation:
     status: implemented
     captures: screens/dashboard-unit-1/
+    mobile_navigation_captures: screens/mobile-navigation/
+    mobile_navigation_screenshot_patterns:
+      open: "{width}/DS-CW-registru.menu.{theme}.png"
+      closed: "{width}/DS-CW-registru.start.{theme}.success.png"
     entry: ../../frontend/src/main.tsx
     sources:
       start_results: ../../frontend/src/Registry.tsx

@@ -1,5 +1,15 @@
 # AI log
 
+## 2026-11-30 · Meniul de navigare pe mobil
+
+Unealta: OpenAI Codex, cu fluxurile Graffino de planificare și implementare.
+
+Ce am cerut (pe scurt): Mutarea navigării de pe mobil într-un meniu accesibil, cu căutarea vizibilă pe primul ecran și cu păstrarea dispunerii pe desktop. Am cerut teste înaintea implementării, un PR și deploy după trecerea verificărilor CI.
+
+Ce am primit: Butonul de lângă siglă deschide navigarea peste conținut. Testele Chromium verifică deschiderea, închiderea, focusul, navigarea și dispunerea pe desktop.
+
+Ce am făcut cu ea: Am aprobat D-023 și verificarea în Chromium pentru această corecție, în locul unei noi runde Figma.
+
 ## 2026-11-30 · Scriptul de deploy Azure versionat (PR #35)
 
 Unealta: Unealta AI și comanda nu sunt consemnate în PR sau în istoricul Git.

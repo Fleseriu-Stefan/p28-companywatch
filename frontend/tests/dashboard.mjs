@@ -460,6 +460,85 @@ try {
   await accountDialog.waitFor({ state: 'hidden' });
   signedIn = false;
 
+  const nav = page.getByRole('navigation', { name: 'Navigare principală' });
+  const openMenu = page.getByRole('button', { name: 'Deschide meniul' });
+  const closeMenu = page.getByRole('button', { name: 'Închide meniul' });
+  const menuToggle = page.getByRole('button', { name: /^(Deschide|Închide) meniul$/ });
+  const firstNavLink = nav.getByRole('link', { name: 'Caută firme' });
+  for (const width of [1440, 861]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(base);
+    await firstNavLink.waitFor();
+    assert.equal(await menuToggle.count(), 0);
+    const sidebar = await nav.boundingBox();
+    const main = await page.getByRole('main').boundingBox();
+    assert.equal(sidebar.width, 248);
+    assert.equal(main.x, sidebar.x + sidebar.width);
+    assert.equal(main.y, sidebar.y);
+    await page.keyboard.press('Escape');
+    assert(await nav.isVisible());
+  }
+
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(base);
+  const search = page.getByRole('searchbox');
+  await search.waitFor();
+  assert.equal(await nav.count(), 0, 'Mobile navigation starts hidden');
+  assert((await search.boundingBox()).y < 640, 'Company search starts in the first screen');
+  assert.equal(await openMenu.getAttribute('aria-expanded'), 'false');
+  assert(await openMenu.evaluate(button => button.nextElementSibling?.classList.contains('brand')));
+  const controlledNav = await openMenu.getAttribute('aria-controls');
+  assert(controlledNav);
+  assert.equal(await page.locator('nav').getAttribute('id'), controlledNav);
+
+  async function expectDrawerClosed() {
+    await nav.waitFor({ state: 'hidden' });
+    assert.equal(await openMenu.getAttribute('aria-expanded'), 'false');
+    assert(await openMenu.evaluate(button => document.activeElement === button));
+  }
+
+  await openMenu.click();
+  await firstNavLink.and(page.locator(':focus')).waitFor();
+  assert.equal(await closeMenu.getAttribute('aria-expanded'), 'true');
+  await nav.getByText('Ediția curentă', { exact: true }).waitFor();
+  for (const name of ['Compară ediții', 'Analiză', 'Vizualizări salvate', 'API și surse']) {
+    assert(await nav.getByRole('link', { name, exact: true }).isVisible());
+  }
+  await closeMenu.click();
+  await expectDrawerClosed();
+
+  await openMenu.press('Enter');
+  await firstNavLink.and(page.locator(':focus')).waitFor();
+  await page.keyboard.press('Escape');
+  await expectDrawerClosed();
+
+  await openMenu.click();
+  await nav.waitFor();
+  await page.mouse.click(354, 500);
+  await expectDrawerClosed();
+
+  await openMenu.click();
+  const sourcesLink = nav.getByRole('link', { name: 'API și surse' });
+  await sourcesLink.evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once: true }));
+  await sourcesLink.click();
+  await expectDrawerClosed();
+  await openMenu.click();
+  await sourcesLink.click();
+  await page.waitForURL(`**${dataPath}`);
+  await page.getByRole('heading', { name: 'Despre date' }).waitFor();
+  assert.equal(await openMenu.getAttribute('aria-expanded'), 'false');
+
+  await page.setViewportSize({ width: 860, height: 800 });
+  await openMenu.click();
+  await nav.waitFor();
+  await page.setViewportSize({ width: 861, height: 800 });
+  await menuToggle.waitFor({ state: 'hidden' });
+  assert(await nav.isVisible());
+  await page.setViewportSize({ width: 860, height: 800 });
+  await openMenu.waitFor();
+  assert.equal(await openMenu.getAttribute('aria-expanded'), 'false');
+  assert.equal(await nav.count(), 0);
+
   if (captures) {
     const paths = { 'DS-CW-registru.start': '/', 'DS-CW-registru.results': resultPath,
       'DS-CW-istoric.company': companyPath, 'DS-CW-editii': '/editii', 'DS-CW-analiza': '/analiza',
@@ -484,7 +563,7 @@ try {
               await page.locator(`.notice.${state}`).first().waitFor();
             }
             if (state === 'success' || state === 'long-text') {
-              await page.locator('nav .edition').waitFor();
+              await page.locator('nav .edition').waitFor({ state: 'attached' });
             }
             if (id.endsWith('.company') && state !== 'loading') {
               await page.locator(state === 'error' ? '.history .notice.error' : '.history .observation').waitFor();
@@ -493,6 +572,12 @@ try {
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `${id} ${theme} ${state}`);
             assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
             await page.screenshot({ path: resolve(directory, `${id}.${theme}.${state}.png`), fullPage: true, animations: 'disabled' });
+            if (width <= 860 && id.endsWith('.start') && state === 'success') {
+              await openMenu.click();
+              await firstNavLink.and(page.locator(':focus')).waitFor();
+              await page.screenshot({ path: resolve(directory, `DS-CW-registru.menu.${theme}.png`), animations: 'disabled' });
+              await page.keyboard.press('Escape');
+            }
           }
         }
       }
