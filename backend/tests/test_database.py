@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 from alembic import command
 from alembic.migration import MigrationContext
@@ -30,10 +32,26 @@ def test_baseline_and_repeated_migration(engine):
     check_schema_metadata_migration(engine, config)
     with engine.connect() as connection:
         assert MigrationContext.configure(connection).get_current_heads() == ("0005_schema_review",)
+    command.upgrade(config, "0008_onrc_source_checks")
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO onrc_source_checks (edition, checked_at, result, validators) "
+                "VALUES ('2026-10-19', '2026-11-29 12:00:00', 'error', JSON_OBJECT('size', 123))"
+            )
+        )
     command.upgrade(config, "head")
     command.upgrade(config, "head")
-    with engine.connect() as connection:
+    with engine.begin() as connection:
         assert connection.scalar(text("SELECT value FROM m1_upgrade_marker WHERE id=1")) == 42
+        stored = connection.execute(
+            text(
+                "SELECT checked_at, result, validators->>'$.size', reason "
+                "FROM onrc_source_checks WHERE edition = '2026-10-19'"
+            )
+        ).one()
+        assert stored == (datetime(2026, 11, 29, 12), "error", "123", None)
+        connection.execute(text("DELETE FROM onrc_source_checks WHERE edition = '2026-10-19'"))
     assert is_database_ready(engine)
 
 

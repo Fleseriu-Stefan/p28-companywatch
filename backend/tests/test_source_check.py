@@ -48,9 +48,10 @@ def test_catalog_check_uses_validators_without_fetching_csv(
         return httpx.Response(200, headers={"ETag": etag})
 
     with httpx.Client(transport=httpx.MockTransport(fake_catalog)) as client:
-        status, validators = check_source(client, source, baseline)
+        status, validators, reason = check_source(client, source, baseline)
 
     assert status == expected
+    assert reason == ("request_error" if network_error else None)
     assert [request.method for request in requests] == (
         ["GET"] if network_error else ["GET", "HEAD"]
     )
@@ -60,8 +61,44 @@ def test_catalog_check_uses_validators_without_fetching_csv(
         assert validators == {"etag": etag, "size": size, "hash": checksum}
 
 
+@pytest.mark.parametrize(
+    ("failure", "reason"),
+    [
+        ("timeout", "connect_timeout"),
+        ("http", "http_503"),
+        ("invalid", "invalid_source_response"),
+        ("missing", "missing_validators"),
+    ],
+)
+def test_check_source_classifies_errors(failure, reason):
+    from app.etl.source_check import check_source
+
+    source = SOURCES["2026-10-19"]
+    baseline = {"size": source.size}
+
+    def catalog(request):
+        if request.method == "HEAD":
+            return httpx.Response(200)
+        if failure == "timeout":
+            raise httpx.ConnectTimeout("synthetic timeout")
+        if failure == "http":
+            return httpx.Response(503)
+        if failure == "invalid":
+            return httpx.Response(200, content=b"not JSON")
+        return httpx.Response(
+            200,
+            json={
+                "success": True,
+                "result": {"id": source.package_id, "resources": [{"id": source.resource_id}]},
+            },
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(catalog)) as client:
+        assert check_source(client, source, baseline) == ("error", baseline, reason)
+
+
 @pytest.mark.integration
-def test_daily_results_survive_restart_and_failed_check(engine):
+def test_daily_results_survive_restart_and_failed_check(engine, caplog):
     from app.etl.models import source_checks
     from app.etl.source_check import check_due_sources
 
@@ -74,7 +111,7 @@ def test_daily_results_survive_restart_and_failed_check(engine):
     def catalog(request):
         consulted.append(request.method)
         if fail:
-            raise httpx.ConnectError("synthetic connection failure")
+            raise httpx.ConnectTimeout("synthetic timeout")
         if request.method == "HEAD":
             return httpx.Response(200)
         return httpx.Response(
@@ -102,6 +139,7 @@ def test_daily_results_survive_restart_and_failed_check(engine):
         with httpx.Client(transport=httpx.MockTransport(catalog)) as client:
             check_due_sources(engine, client, now)
         assert latest()["result"] == "unchanged"
+        assert latest()["reason"] is None
         consulted.clear()
         with httpx.Client(transport=httpx.MockTransport(catalog)) as client:
             check_due_sources(engine, client, now + timedelta(hours=23))
@@ -109,14 +147,25 @@ def test_daily_results_survive_restart_and_failed_check(engine):
             fail = True
             check_due_sources(engine, client, now + timedelta(days=1))
             assert latest()["result"] == "error"
+            assert latest()["reason"] == "connect_timeout"
             assert latest()["validators"]["size"] == size
             fail = False
             size += 1
             check_due_sources(engine, client, now + timedelta(days=2))
         result = latest()
         assert result["result"] == "changed"
+        assert result["reason"] is None
         assert result["checked_at"] == now + timedelta(days=2)
         assert result["validators"]["size"] == size
+        warnings = [
+            record.args
+            for record in caplog.records
+            if record.name == "app.etl.source_check"
+            and record.levelname == "WARNING"
+            and record.args[0] == source.edition
+        ]
+        assert warnings == [(source.edition, "connect_timeout")]
+        assert "synthetic timeout" not in caplog.text
     finally:
         with engine.begin() as connection:
             connection.execute(source_checks.delete())

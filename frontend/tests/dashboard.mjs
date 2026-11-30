@@ -52,6 +52,7 @@ try {
   let state = 'success';
   let signedIn = false;
   let operator = { email: 'curator@example.test', role: 'curator' };
+  let sourceCheckErrors = false;
   let saved;
   let savedAnalysis;
   let visits = [];
@@ -78,8 +79,12 @@ try {
       await route.fulfill({ status: 401, json: { detail: 'Sign in.' } });
     } else if (path.endsWith('/curator/source-checks')) {
       await route.fulfill({ json: { items: [
-        { edition: oldDate, checked_at: '2026-11-29T19:00:34Z', result: 'unchanged' },
-        { edition: newDate, checked_at: '2026-11-29T19:00:34Z', result: 'changed' },
+        { edition: oldDate, checked_at: '2026-11-29T19:00:34Z',
+          result: sourceCheckErrors ? 'error' : 'unchanged',
+          reason: sourceCheckErrors ? 'connect_timeout' : null },
+        { edition: newDate, checked_at: '2026-11-29T19:00:34Z',
+          result: sourceCheckErrors ? 'error' : 'changed',
+          reason: sourceCheckErrors ? 'http_503' : null },
       ] } });
     } else if (path.endsWith('/company-visits')) {
       const method = route.request().method();
@@ -291,6 +296,12 @@ try {
   await page.getByText('Modificată', { exact: true }).waitFor();
   await page.getByText('Neschimbată', { exact: true }).waitFor();
   await captureSavedViewState('DS-CW-api.curator');
+  sourceCheckErrors = true;
+  await page.reload();
+  await page.getByText(/Eroare de verificare · data\.gov\.ro nu a răspuns \(conexiune expirată\)/)
+    .waitFor({ timeout: 5000 });
+  await page.getByText(/Eroare de verificare · data\.gov\.ro a răspuns cu HTTP 503/).waitFor({ timeout: 5000 });
+  await captureSavedViewState('DS-CW-api.curator-errors');
   await page.getByRole('button', { name: 'Contul meu' }).click();
   const accountDialog = page.getByRole('dialog', { name: 'Contul meu' });
   await accountDialog.getByText('Conectat ca curator@example.test · Curator', { exact: true }).waitFor({ timeout: 5000 });
